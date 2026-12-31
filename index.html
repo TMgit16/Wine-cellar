@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0" />
+  <meta name="theme-color" content="#0f0e11" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Wine Cellar" />
+  <title>Kosher Wine Cellar Mapper (Mobile)</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+          },
+          colors: {
+            cellar: {
+              bg: '#0f0e11',
+              card: '#1a181e',
+              cardHover: '#232029',
+              burgundy: '#7c1d32',
+              burgundyLight: '#a62642',
+              gold: '#d4af37',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    html, body {
+      background-color: #0f0e11;
+      color: #f4f3f6;
+      overflow-x: hidden;
+      min-height: 100dvh;
+    }
+    body {
+      padding-bottom: calc(5.2rem + env(safe-area-inset-bottom));
+    }
+    /* Prevent iOS auto-zoom on inputs */
+    input, select, textarea { font-size: 16px !important; }
+    /* Safe area for sticky header */
+    .sticky-header {
+      padding-top: max(0.65rem, env(safe-area-inset-top));
+    }
+    /* Bottom nav safe area */
+    .bottom-nav {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    /* Smooth accordion */
+    .accordion-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.28s ease-out;
+    }
+    .accordion-content.open {
+      grid-template-rows: 1fr;
+    }
+    .accordion-inner {
+      overflow: hidden;
+    }
+    /* Bottom sheet slide up */
+    #bottom-sheet {
+      transition: opacity 0.22s ease;
+    }
+    #bottom-sheet-panel {
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    }
+    #bottom-sheet.open #bottom-sheet-panel {
+      transform: translateY(0);
+    }
+    /* Highlight pulse for search matches */
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.65); }
+      50% { box-shadow: 0 0 0 5px rgba(212, 175, 55, 0.15); }
+    }
+    .match-glow {
+      border-color: #d4af37 !important;
+      animation: pulseGold 1.8s infinite;
+      background-color: rgba(124, 29, 50, 0.28) !important;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="font-sans antialiased">
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed left-1/2 top-20 z-[70] hidden -translate-x-1/2 items-center gap-2 rounded-full border border-cellar-gold/50 bg-[#211e26] px-4 py-2 text-xs font-medium text-amber-100 shadow-2xl">
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <!-- Sticky Top Search Header -->
+  <header class="sticky-header sticky top-0 z-40 border-b border-white/10 bg-[#0f0e11]/95 px-3 pb-2.5 backdrop-blur-md">
+    <div class="mx-auto max-w-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <div class="flex h-8 w-8 items-center justify-center rounded-lg border border-cellar-gold/40 bg-cellar-burgundy text-cellar-gold">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 22h8M12 22v-6M10 2h4v4c0 1.5 2 2.5 2 5v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4c0-2.5 2-3.5 2-5V2z"/></svg>
+          </div>
+          <h1 class="font-serif text-base font-bold tracking-wide text-white">Wine Cellar Mapper</h1>
+        </div>
+        <span id="header-total-badge" class="rounded-full border border-cellar-gold/40 bg-cellar-gold/15 px-2.5 py-1 text-xs font-bold text-cellar-gold">
+          298 btls
+        </span>
+      </div>
+
+      <!-- Live Search Input -->
+      <div class="relative mt-2">
+        <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="global-search" type="search" placeholder="Search wine, vintage, shelf, mevushal..." class="h-11 w-full rounded-xl border border-white/15 bg-[#1a181e] pl-9 pr-9 text-white placeholder-gray-400 focus:border-cellar-gold focus:outline-none" />
+        <button id="clear-search-btn" onclick="clearGlobalSearch()" class="hidden absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 hover:bg-white/10 hover:text-white" aria-label="Clear search">✕</button>
+      </div>
+
+      <!-- Quick-Jump Coordinate Chips (Visible when searching) -->
+      <div id="search-jump-chips" class="no-scrollbar mt-2 hidden gap-1.5 overflow-x-auto pb-0.5"></div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="mx-auto max-w-2xl px-3 pt-3">
+
+    <!-- TAB 1: Vinotemp EL-300GFEB-L -->
+    <section id="panel-vinotemp" class="tab-panel space-y-3">
+      <div class="rounded-2xl border border-white/10 bg-cellar-card p-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-cellar-gold">Main Cellar · 55°F (13°C)</span>
+            <h2 class="font-serif text-lg font-bold text-white">Vinotemp EL-300GFEB-L</h2>
+          </div>
+          <div class="text-right">
+            <div id="vinotemp-total" class="font-serif text-xl font-bold text-cellar-gold">253</div>
+            <div class="text-[10px] text-gray-400">bottles</div>
+          </div>
+        </div>
+        <p class="mt-1 text-xs text-gray-400">Tap any shelf to expand its slot/layer grid. Tap a bottle for details or to pour.</p>
+      </div>
+      <div id="vinotemp-accordions" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 2: U-Line 2218WC -->
+    <section id="panel-uline" class="tab-panel hidden space-y-3">
+      <div class="rounded-2xl border border-white/10 bg-cellar-card p-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-cyan-300">Dining Room Staging · 50–52°F</span>
+            <h2 class="font-serif text-lg font-bold text-white">U-Line 2218WC</h2>
+          </div>
+          <div id="uline-cap-badge" class="rounded-lg border border-cellar-gold/40 bg-cellar-gold/15 px-2.5 py-1 text-xs font-bold text-cellar-gold">31 / 31</div>
+        </div>
+        <div class="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+          <div id="uline-cap-bar" class="h-full rounded-full bg-gradient-to-r from-cellar-burgundy via-cellar-burgundyLight to-cellar-gold transition-all duration-300" style="width:100%"></div>
+        </div>
+      </div>
+      <div id="uline-accordions" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 3: Garage Hold -->
+    <section id="panel-garage" class="tab-panel hidden space-y-3">
+      <!-- Spring Rotation Banner -->
+      <div class="rounded-2xl border border-amber-500/45 bg-gradient-to-br from-amber-950/60 to-[#1a181e] p-4">
+        <div class="flex items-start gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/40 bg-amber-500/20 text-amber-300">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div>
+            <h2 class="font-serif text-base font-bold text-amber-200">Spring Rotation Reminder</h2>
+            <p class="mt-1 text-xs leading-relaxed text-gray-200">
+              Move these <strong id="garage-banner-qty" class="text-white">14</strong> winter-hold whites inside by <strong class="text-amber-300">April / May</strong> before heat arrives. Keep off bare concrete if below <strong class="text-blue-300">28°F</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+      <div id="garage-accordions" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 4: Search / List & Filters -->
+    <section id="panel-list" class="tab-panel hidden space-y-3">
+      <!-- Filter Chips -->
+      <div class="no-scrollbar flex gap-1.5 overflow-x-auto pb-1" id="filter-chips-bar"></div>
+
+      <!-- Actions Row -->
+      <div class="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-cellar-card px-3 py-2.5">
+        <div class="text-xs text-gray-300">
+          <strong id="list-match-count" class="text-cellar-gold">0</strong> btls shown
+        </div>
+        <div class="flex gap-2">
+          <button onclick="exportCSV()" class="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-cellar-gold/40 bg-cellar-gold/15 px-3 text-xs font-semibold text-amber-200 active:scale-95">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            CSV
+          </button>
+          <button onclick="openResetSheet()" class="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-semibold text-gray-300 active:scale-95">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Card List -->
+      <div id="list-cards-container" class="space-y-2"></div>
+    </section>
+  </main>
+
+  <!-- Fixed Bottom Navigation Bar (4 Thumb-Friendly Tabs) -->
+  <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#0f0e11]/95 backdrop-blur-lg">
+    <div class="mx-auto grid max-w-2xl grid-cols-4 gap-1 px-2 pt-1.5">
+      <button data-tab="vinotemp" class="nav-btn flex min-h-[48px] flex-col items-center justify-center rounded-xl text-[11px] font-medium transition">
+        <svg class="mb-0.5 h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="14" x2="20" y2="14"/></svg>
+        <span>Vinotemp</span>
+      </button>
+      <button data-tab="uline" class="nav-btn flex min-h-[48px] flex-col items-center justify-center rounded-xl text-[11px] font-medium transition">
+        <svg class="mb-0.5 h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 22h8M12 15v7M17 3H7l-1 6a6 6 0 0 0 12 0l-1-6z"/></svg>
+        <span>U-Line</span>
+      </button>
+      <button data-tab="garage" class="nav-btn flex min-h-[48px] flex-col items-center justify-center rounded-xl text-[11px] font-medium transition">
+        <svg class="mb-0.5 h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+        <span>Garage</span>
+      </button>
+      <button data-tab="list" class="nav-btn flex min-h-[48px] flex-col items-center justify-center rounded-xl text-[11px] font-medium transition">
+        <svg class="mb-0.5 h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span>List</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Bottom-Sheet Bottle Detail Modal -->
+  <div id="bottom-sheet" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-[2px]" onclick="if(event.target.id==='bottom-sheet') closeBottomSheet()">
+    <div id="bottom-sheet-panel" class="fixed bottom-0 left-0 right-0 mx-auto max-h-[88dvh] max-w-2xl overflow-y-auto rounded-t-3xl border-t border-cellar-gold/40 bg-[#1a181e] px-5 pt-3 shadow-2xl">
+      <!-- Drag handle -->
+      <div class="mx-auto mb-3 h-1.5 w-12 rounded-full bg-white/20"></div>
+      <div id="bottom-sheet-content"></div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-xs rounded-2xl border border-red-700/40 bg-[#1a181e] p-5 text-center shadow-2xl">
+      <h3 class="font-serif text-lg font-bold text-white">Reset to 298 Bottles?</h3>
+      <p class="mt-1.5 text-xs text-gray-300">Clears saved pour/restock counts in localStorage and restores defaults.</p>
+      <div class="mt-4 grid grid-cols-2 gap-2.5">
+        <button onclick="closeResetSheet()" class="min-h-[44px] rounded-xl border border-white/15 bg-white/5 text-sm font-medium text-gray-200">Cancel</button>
+        <button onclick="confirmReset()" class="min-h-[44px] rounded-xl bg-cellar-burgundy text-sm font-semibold text-white">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'kosher_cellar_mobile_v1';
+
+    // Shelf metadata ordered top-to-bottom per unit
+    const SHELVES = [
+      // Vinotemp EL-300GFEB-L
+      { id: 'Pull-Out Shelf A', unit: 'vinotemp', label: 'Pull-Out A · Whites & Rosé Reserves', badge: 'Sliding Rack', note: 'Front/Back row slots · Crisp whites' },
+      { id: 'Pull-Out Shelf B', unit: 'vinotemp', label: 'Pull-Out B · Burg/Rhône, Sparkling & Fortified', badge: 'Wide Clearance', note: 'Extra width for Burgundy & 500ml' },
+      { id: 'Pull-Out Shelf C', unit: 'vinotemp', label: 'Pull-Out C · Collector Singles & Half-Bottle', badge: 'Sliding Rack', note: 'Pinot Noir, rare singles & 375ml' },
+      { id: 'Bulk Shelf 6', unit: 'vinotemp', label: 'Bulk 6 · New Syrah & Domestic Reserves', badge: 'Bulk Stack', note: 'Layer 1–2 Bordeaux-shaped' },
+      { id: 'Bulk Shelf 5', unit: 'vinotemp', label: 'Bulk 5 · Languedoc, Rhône & Zinfandel', badge: 'Bulk Stack', note: 'High-volume old-world & Zin' },
+      { id: 'Bulk Shelf 4', unit: 'vinotemp', label: 'Bulk 4 · Mensch Zin & RED C 2022', badge: 'Bulk Stack', note: 'Uniform 2–3 high stack' },
+      { id: 'Bulk Shelf 3', unit: 'vinotemp', label: 'Bulk 3 · Covenant Israel', badge: 'Bulk Stack', note: '3-high deep aging stack' },
+      { id: 'Bulk Shelf 2', unit: 'vinotemp', label: 'Bulk 2 · Napa Cab & RED C 2021', badge: 'Bulk Stack', note: 'Flagship Napa Cab reserve' },
+      { id: 'Bulk Shelf 1', unit: 'vinotemp', label: 'Bulk 1 · Château Fourcas Dupré', badge: 'Bulk Stack', note: 'Listrac-Médoc vertical' },
+      { id: 'Bottom Deep-Hold Well', unit: 'vinotemp', label: 'Bottom Deep-Hold Well', badge: 'HOLD 2029–2031', isHold: true, note: 'Keep shelf seated; shelf above removed; do not pull out' },
+      // U-Line 2218WC
+      { id: 'Rack 1–2 (Rosés & Whites)', unit: 'uline', label: 'Racks 1–2 · Rosés & Crisp Whites', badge: 'Top Staging', note: 'Serve slightly chilled' },
+      { id: 'Rack 3–7 (Reds & Pouring)', unit: 'uline', label: 'Racks 3–7 · Ready Reds & Staged Lots', badge: 'Staging', note: 'Rack 4/5 wider for Pinot Noir' },
+      // Garage
+      { id: 'Shipper Box 1', unit: 'garage', label: 'Shipper Box 1 · Slots 1–14', badge: 'Winter Hold', note: 'Pull indoors Apr–May' },
+    ];
+
+    // Complete 298-bottle dataset with exact in-shelf coordinates
+    const INITIAL_DATA = [
+      // Bottom Deep-Hold Well (25)
+      { id: 'v0-1', vintage: '2021', producer: 'Château Le Crock', wine: 'Saint-Estèphe (Bordeaux)', type: 'Red', abv: '12.5%', mev: 'Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bottom Deep-Hold Well', coord: 'L1 Base · Left & Ctr', window: '2029–2038', qty: 12, notes: 'HOLD 2029–2031. Do not pull out shelf.' },
+      { id: 'v0-2', vintage: '2020', producer: 'Hevron Heights', wine: "Isaac's Ram Cab Sauv 5780", type: 'Red', abv: '13.5%', mev: 'Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bottom Deep-Hold Well', coord: 'L2 Mid · Left & Ctr', window: '2029–2035', qty: 12, notes: 'HOLD 2029–2031. Judean Vineyards, Unfiltered.' },
+      { id: 'v0-3', vintage: '2019', producer: 'Hevron Heights', wine: "Isaac's Ram Cab Sauv 5779", type: 'Red', abv: '14.0%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bottom Deep-Hold Well', coord: 'L2 Mid · Right', window: '2029–2035', qty: 1, notes: 'HOLD 2029–2031. Non-Mevushal vintage.' },
+
+      // Bulk Shelf 1 (18)
+      { id: 'b1-1', vintage: '2023', producer: 'Château Fourcas Dupré', wine: 'Listrac-Médoc', type: 'Red', abv: '13.0%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 1', coord: 'L1 Base · All', window: '2027–2040', qty: 11, notes: '10 existing + 1 moved from U-Line.' },
+      { id: 'b1-2', vintage: '2022', producer: 'Château Fourcas Dupré', wine: 'Listrac-Médoc', type: 'Red', abv: '13.0%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 1', coord: 'L2 Mid · Front', window: '2026–2038', qty: 7, notes: 'Consolidated duplicate lots.' },
+
+      // Bulk Shelf 2 (24)
+      { id: 'b2-1', vintage: '2022', producer: 'Covenant', wine: 'Napa Valley Cab Sauv', type: 'Red', abv: '14.8%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 2', coord: 'L1 Base · Left', window: '2026–2038', qty: 8, notes: '5 existing + 1 U-Line + 2 new.' },
+      { id: 'b2-2', vintage: '2021', producer: 'Covenant', wine: 'Napa Valley Cab Sauv', type: 'Red', abv: '14.8%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 2', coord: 'L2 Mid · Center', window: '2026–2038', qty: 6, notes: '14.8% ABV bottling.' },
+      { id: 'b2-3', vintage: '2021', producer: 'Covenant', wine: 'Napa Valley Cab Sauv', type: 'Red', abv: '14.6%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 2', coord: 'L2 Mid · Right', window: '2026–2038', qty: 1, notes: '14.6% ABV bottling.' },
+      { id: 'b2-4', vintage: '2021', producer: 'Covenant', wine: 'RED C (Sonoma)', type: 'Red', abv: '15.7%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 2', coord: 'L1 Base · Right', window: '2025–2032', qty: 9, notes: 'Vegan, KFP.' },
+
+      // Bulk Shelf 3 (35)
+      { id: 'b3-1', vintage: '2019', producer: 'Covenant Israel', wine: 'Cabernet Sauvignon', type: 'Red', abv: '14.8%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 3', coord: 'L1 Base · Full', window: '2025–2033', qty: 13, notes: 'Core bulk aging stack.' },
+      { id: 'b3-2', vintage: '2019', producer: 'Covenant Israel', wine: 'Syrah (Blue Cap)', type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 3', coord: 'L2 Mid · Left', window: '2025–2032', qty: 10, notes: '2 staged in U-Line.' },
+      { id: 'b3-3', vintage: '2018', producer: 'Covenant Israel', wine: 'Syrah (Copper Cap)', type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 3', coord: 'L3 Top · Left', window: '2024–2030', qty: 6, notes: 'Copper capsule.' },
+      { id: 'b3-4', vintage: '2018', producer: 'Covenant Israel', wine: 'Blue C Adom', type: 'Red', abv: '14.9%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 3', coord: 'L3 Top · Right', window: '2024–2030', qty: 6, notes: 'Drink now through 2030.' },
+
+      // Bulk Shelf 4 (28)
+      { id: 'b4-1', vintage: '2024', producer: 'Covenant', wine: 'Mensch Zinfandel (Lodi)', type: 'Red', abv: '14.6%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 4', coord: 'L1–L2 · Left & Ctr', window: '2026–2032', qty: 16, notes: '2 existing + 14 new order.' },
+      { id: 'b4-2', vintage: '2022', producer: 'Covenant', wine: 'RED C (Sonoma)', type: 'Red', abv: '15.1%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 4', coord: 'L1–L2 · Right', window: '2025–2032', qty: 12, notes: '6 existing + 6 new order.' },
+
+      // Bulk Shelf 5 (29 + mixed overflow = 39)
+      { id: 'b5-1', vintage: '2021', producer: 'Hajdu', wine: 'Zinfandel Ancient Vines', type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 5', coord: 'L1 Base · Left', window: '2025–2032', qty: 8, notes: 'California ancient vines.' },
+      { id: 'b5-2', vintage: '2017', producer: 'Aura di Valerie', wine: 'Amarone della Valpolicella', type: 'Red', abv: '15.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 5', coord: 'L1 Base · Right', window: '2025–2036', qty: 7, notes: 'Structured Italian red.' },
+      { id: 'b5-3', vintage: '2021', producer: 'Vellas Père et Fils', wine: 'King of King Saint-Chinian', type: 'Red', abv: '14.0%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 5', coord: 'L2 Mid · Left', window: '2025–2031', qty: 6, notes: '1 staged in U-Line.' },
+      { id: 'b5-4', vintage: '2019', producer: 'Vignobles David', wine: "Le Moure de L'Isle", type: 'Red', abv: '14.0%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 5', coord: 'L2 Mid · Right', window: '2024–2029', qty: 6, notes: 'Côtes du Rhône. 1 staged in U-Line.' },
+      { id: 'b5-5', vintage: '2020', producer: 'Covenant', wine: 'Syrah Bien Nacido', type: 'Red', abv: '14.8%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 5', coord: 'L3 Top · Left', window: '2025–2033', qty: 2, notes: 'Santa Maria Valley.' },
+      { id: 'b5-6', vintage: '2019', producer: 'Aura di Valerie', wine: 'Zaffiro Toscana IGT', type: 'Red', abv: '13.5%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 5', coord: 'L3 Top · Ctr', window: '2025–2031', qty: 2, notes: 'Super Tuscan.' },
+      { id: 'b5-7', vintage: '2023', producer: 'Hajdu', wine: 'Petite Sirah (Dry Creek)', type: 'Red', abv: '14.8%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 5', coord: 'L3 Top · Right', window: '2026–2034', qty: 1, notes: 'Verify vintage label.' },
+      { id: 'b5-8', vintage: '2021', producer: 'Hajdu', wine: 'Proprietary Red (Napa)', type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 5', coord: 'L3 Top · Right', window: '2025–2032', qty: 1, notes: 'Turtle label.' },
+      { id: 'b5-9', vintage: '2023', producer: 'La Forêt Blanche', wine: 'Talpiot Dry Red', type: 'Red', abv: '13.0%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 5', coord: 'L3 Top · Right', window: '2025–2030', qty: 1, notes: 'Israel, KFP.' },
+      { id: 'b5-10', vintage: '2021', producer: 'Vellas Père et Fils', wine: 'Les Roses Noires', type: 'Red', abv: '14.0%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 5', coord: 'L3 Top · Right', window: '2025–2032', qty: 1, notes: 'Languedoc AOP.' },
+      { id: 'b5-11', vintage: '2022', producer: 'Besomim (Hajdu)', wine: 'Red Wine (California)', type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 5', coord: 'L3 Top · Right', window: '2025–2030', qty: 1, notes: 'Ready to drink.' },
+      { id: 'b5-12', vintage: '2023', producer: 'Herzog Special Reserve', wine: 'Alexander Valley Cab Sauv', type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 5', coord: 'L3 Top · Right', window: '2027–2038', qty: 1, notes: 'Moved from U-Line.' },
+      { id: 'b5-13', vintage: '2022', producer: 'Sonoma-Loeb', wine: 'Dignitary Cab Sauv', type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 5', coord: 'L3 Top · Right', window: '2026–2036', qty: 1, notes: 'Moved from U-Line.' },
+      { id: 'b5-14', vintage: '2025', producer: 'Celler de Capçanes', wine: "Peraj Ha'abib Montsant", type: 'Red', abv: '15.0%', mev: 'Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 5', coord: 'L3 Top · Right', window: '2027–2035', qty: 1, notes: 'Moved from U-Line.' },
+
+      // Bulk Shelf 6 (32 + mixed singles = 44)
+      { id: 'b6-1', vintage: '2023', producer: 'Covenant', wine: 'Syrah Bien Nacido', type: 'Red', abv: '14.8%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L1 Base · Left', window: '2026–2035', qty: 6, notes: 'New order arrival.' },
+      { id: 'b6-2', vintage: '2022', producer: 'Château Lascombes', wine: 'Chevalier de Lascombes', type: 'Red', abv: '13.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L1 Base · Ctr', window: '2025–2034', qty: 4, notes: 'Margaux second wine.' },
+      { id: 'b6-3', vintage: '2019', producer: 'Covenant', wine: 'RED C (Sonoma)', type: 'Red', abv: '14.8%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L1 Base · Right', window: '2024–2029', qty: 3, notes: 'Drinking well now.' },
+      { id: 'b6-4', vintage: '2020', producer: 'Covenant', wine: 'Napa Valley Cab Sauv', type: 'Red', abv: '14.8%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L2 Mid · Left', window: '2025–2034', qty: 2, notes: 'Flagship Napa.' },
+      { id: 'b6-5', vintage: '2021', producer: 'Covenant', wine: 'Solomon Lot 70 Cab', type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L2 Mid · Left', window: '2027–2038', qty: 2, notes: 'Collector lot.' },
+      { id: 'b6-6', vintage: '2024', producer: 'Covenant', wine: 'Merlot Black Label', type: 'Red', abv: '15.6%', mev: 'Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L2 Mid · Ctr', window: '2025–2031', qty: 2, notes: 'Mevushal, Vegan.' },
+      { id: 'b6-7', vintage: '2021', producer: 'Herzog Special Reserve', wine: 'Red Hills Cab Sauv', type: 'Red', abv: '15.5%', mev: 'Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L2 Mid · Ctr', window: '2025–2031', qty: 2, notes: 'Mevushal reserve.' },
+      { id: 'b6-8', vintage: '2020', producer: 'ESSA', wine: 'Emunah Dry Red Blend', type: 'Red', abv: '13.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L2 Mid · Right', window: '2024–2030', qty: 2, notes: 'South Africa.' },
+      { id: 'b6-9', vintage: '2022', producer: 'ESSA', wine: 'Malbec (Stellenbosch)', type: 'Red', abv: '13.8%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L2 Mid · Right', window: '2025–2031', qty: 2, notes: '1 staged in U-Line.' },
+      { id: 'b6-10', vintage: '2021', producer: 'Four Gates', wine: 'Cabernet Franc', type: 'Red', abv: '13.9%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L3 Top · Left', window: '2025–2033', qty: 2, notes: 'Santa Cruz Mountains.' },
+      { id: 'b6-11', vintage: '2021', producer: 'Four Gates', wine: 'Malbec', type: 'Red', abv: '14.9%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L3 Top · Left', window: '2025–2032', qty: 2, notes: 'Santa Cruz Mountains.' },
+      { id: 'b6-12', vintage: '2021', producer: 'Four Gates', wine: 'Petit Verdot', type: 'Red', abv: '13.3%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L3 Top · Ctr', window: '2026–2035', qty: 2, notes: 'Santa Clara Valley.' },
+      { id: 'b6-13', vintage: '2017', producer: 'Covenant', wine: 'Solomon Lot 70 Cab', type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L3 Top · Ctr', window: '2025–2035', qty: 1, notes: 'Single collector bottle.' },
+      { id: 'b6-14', vintage: '2016', producer: 'Hevron Heights', wine: 'Makhpelah (5776)', type: 'Red', abv: '14.0%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L3 Top · Right', window: '2024–2032', qty: 1, notes: 'Collector Israel single.' },
+      { id: 'b6-15', vintage: '2021', producer: 'Yatir', wine: 'Yatir Forest', type: 'Red', abv: '14.0%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L3 Top · Right', window: '2027–2038', qty: 1, notes: 'Flagship Israeli blend.' },
+      { id: 'b6-16', vintage: '2017', producer: 'Yatir', wine: 'Yatir Forest', type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L3 Top · Right', window: '2025–2034', qty: 1, notes: 'Flagship Israeli blend.' },
+      { id: 'b6-17', vintage: '2014', producer: 'Benhaim Family Winery', wine: 'V·H·S Mythos', type: 'Red', abv: '13.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L3 Top · Right', window: '2024–2030', qty: 1, notes: 'Mature single bottle.' },
+      { id: 'b6-18', vintage: '2014', producer: 'Cross River / Hajdu', wine: 'One Mount Veeder Cab', type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L3 Top · Right', window: '2024–2032', qty: 1, notes: 'Aged Napa single.' },
+      { id: 'b6-19', vintage: '2018', producer: 'Herzog Special Reserve', wine: 'Napa Valley Cab Sauv', type: 'Red', abv: '13.0%', mev: 'Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L3 Top · Right', window: '2024–2030', qty: 1, notes: 'Mevushal reserve.' },
+      { id: 'b6-20', vintage: '2023', producer: 'Celler de Capçanes', wine: "Peraj Ha'abib Pinot Noir", type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Bulk Shelf 6', coord: 'L3 Top · Right', window: '2026–2033', qty: 2, notes: '100% Pinot Noir edition.' },
+
+      // Pull-Out Shelf A (19)
+      { id: 'pa-1', vintage: '2023', producer: 'Covenant', wine: 'Chardonnay Lavan', type: 'White', abv: '13.9%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf A', coord: 'Back Row 1–7', window: '2024–2028', qty: 7, notes: '4 new + 3 existing.' },
+      { id: 'pa-2', vintage: '2020', producer: 'Covenant', wine: 'Chardonnay Lavan Reserve', type: 'White', abv: '13.8%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf A', coord: 'Front Row 1–3', window: 'Drink Soon', qty: 3, notes: 'Prioritize next 6–12 months.' },
+      { id: 'pa-3', vintage: '2022', producer: 'Covenant', wine: 'Chardonnay Lavan', type: 'White', abv: '13.9%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf A', coord: 'Front Row 4–5', window: '2024–2027', qty: 2, notes: 'Ready to drink.' },
+      { id: 'pa-4', vintage: '2022', producer: 'Covenant', wine: 'Solomon Blanc', type: 'White', abv: '13.4%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf A', coord: 'Back Row 8–10', window: '2024–2027', qty: 3, notes: 'Crisp Sauv Blanc.' },
+      { id: 'pa-5', vintage: '2020', producer: 'Covenant', wine: 'Solomon Blanc', type: 'White', abv: '13.4%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf A', coord: 'Front Row 6–7', window: 'Drink Soon', qty: 2, notes: 'Pull soon.' },
+      { id: 'pa-6', vintage: '2023', producer: 'Covenant', wine: 'RED C Sauv Blanc', type: 'White', abv: '13.2%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf A', coord: 'Front Row 8', window: 'Drink Now', qty: 1, notes: 'Lake County, Vegan.' },
+      { id: 'pa-7', vintage: '2026', producer: 'ESSA', wine: 'Altira Dry White Blend', type: 'White', abv: '13.0%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf A', coord: 'Front Row 9', window: '2026–2029', qty: 1, notes: 'Elgin, South Africa.' },
+
+      // Pull-Out Shelf B (11)
+      { id: 'pb-1', vintage: '2022', producer: 'Four Gates', wine: 'Chardonnay', type: 'White', abv: '15.0%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf B', coord: 'Back Row 1–3', window: '2024–2028', qty: 3, notes: 'Santa Cruz Mountains.' },
+      { id: 'pb-2', vintage: '2024', producer: 'Kleinlerer', wine: 'Skin Contact Chenin Blanc', type: 'White', abv: '11.5%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf B', coord: 'Back Row 4–5', window: '2025–2028', qty: 2, notes: 'Orange/skin-contact.' },
+      { id: 'pb-3', vintage: '2023', producer: 'Hajdu', wine: 'Unfiltered White', type: 'White', abv: '12.5%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf B', coord: 'Back Row 6', window: '2024–2027', qty: 1, notes: 'Turtle label.' },
+      { id: 'pb-4', vintage: '2020', producer: 'Domaine de Montille', wine: 'Puligny-Montrachet 1er Cru', type: 'White', abv: '13.0%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf B', coord: 'Front Row 1', window: '2025–2032', qty: 1, notes: 'Collector white Burgundy.' },
+      { id: 'pb-5', vintage: 'NV', producer: 'Champagne Bonnet-Ponson', wine: 'Brut Premier Cru', type: 'Sparkling', abv: '12.0%', mev: 'Non-Mevushal', shape: 'Sparkling', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf B', coord: 'Front Row 2', window: 'Drink Now–2029', qty: 1, notes: 'Chamery Champagne.' },
+      { id: 'pb-6', vintage: '2020', producer: 'Covenant', wine: 'Blanc de Blancs', type: 'Sparkling', abv: '13.0%', mev: 'Mevushal', shape: 'Sparkling', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf B', coord: 'Front Row 3', window: 'Drink Now', qty: 1, notes: 'Mevushal sparkling.' },
+      { id: 'pb-7', vintage: '2021', producer: 'Covenant', wine: 'The Cutting Edge Sherry', type: 'Fortified', abv: '15.5%', mev: 'Non-Mevushal', shape: 'Odd/500ml', size: '500ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf B', coord: 'Front Row 4', window: 'Drink Now–2032', qty: 1, notes: '500ml bottle.' },
+      { id: 'pb-8', vintage: '2020', producer: 'New World Kosher', wine: 'Brobdingnagian Syrah Port', type: 'Fortified', abv: '20.0%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf B', coord: 'Front Row 5', window: '2024–2040', qty: 1, notes: 'Dessert wine.' },
+
+      // Pull-Out Shelf C (15)
+      { id: 'pc-1', vintage: '2020', producer: 'Domaine de Montille', wine: 'Pommard 1er Cru', type: 'Red', abv: '13.5%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf C', coord: 'Back Row 1', window: '2027–2040', qty: 1, notes: 'Les Grands Épenots.' },
+      { id: 'pc-2', vintage: '2020', producer: 'Domaine de Montille', wine: 'Volnay 1er Cru', type: 'Red', abv: '13.0%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf C', coord: 'Back Row 2', window: '2026–2038', qty: 1, notes: 'Les Brouillards.' },
+      { id: 'pc-3', vintage: '2021', producer: 'Domaine Raymond Usseglio', wine: 'Châteauneuf-du-Pape', type: 'Red', abv: '14.0%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf C', coord: 'Back Row 3–4', window: '2026–2036', qty: 2, notes: 'Southern Rhône flagship.' },
+      { id: 'pc-4', vintage: '2022', producer: 'Château Larcis Jaumat', wine: 'Saint-Émilion Grand Cru', type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf C', coord: 'Back Row 5–7', window: '2028–2042', qty: 3, notes: '2 existing + 1 U-Line.' },
+      { id: 'pc-5', vintage: '2024', producer: 'Kleinlerer', wine: 'Pinot Noir (Carneros)', type: 'Red', abv: '13.0%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf C', coord: 'Front Row 1–2', window: '2025–2030', qty: 2, notes: 'Vegan.' },
+      { id: 'pc-6', vintage: '2025', producer: 'Kleinlerer', wine: "Dancin' Sophie Red", type: 'Red', abv: '12.5%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf C', coord: 'Front Row 3–4', window: '2025–2029', qty: 2, notes: 'Lodi, Vegan.' },
+      { id: 'pc-7', vintage: '2020', producer: 'Herzog Special Reserve', wine: 'Pinot Noir', type: 'Red', abv: '14.0%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf C', coord: 'Front Row 5', window: '2024–2028', qty: 1, notes: 'Ready to drink.' },
+      { id: 'pc-8', vintage: '2022', producer: 'Four Gates', wine: 'Rosalinda Rosé', type: 'Rosé', abv: '12.9%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf C', coord: 'Front Row 6', window: 'Drink Soon', qty: 1, notes: 'Santa Clara Valley.' },
+      { id: 'pc-9', vintage: '2025', producer: 'Kleinlerer', wine: 'Cuvée Sacha & Nitza Rosé', type: 'Rosé', abv: '12.1%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf C', coord: 'Front Row 7', window: 'Drink Now', qty: 1, notes: 'Rosé of Cinsault.' },
+      { id: 'pc-10', vintage: '2020', producer: 'Covenant', wine: 'RED C (Half-Bottle)', type: 'Red', abv: '14.8%', mev: 'Non-Mevushal', shape: 'Odd/375ml', size: '375ml', unit: 'vinotemp', shelf: 'Pull-Out Shelf C', coord: 'Front Row 8', window: 'Drink Now', qty: 1, notes: '375ml half-bottle.' },
+
+      // U-Line 2218WC — Racks 1–2 (18)
+      { id: 'u-1', vintage: '2024', producer: 'Covenant', wine: 'RED C Rosé', type: 'Rosé', abv: '13.0%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'uline', shelf: 'Rack 1–2 (Rosés & Whites)', coord: 'Rack 1 · 1–4', window: 'Drink Now', qty: 4, notes: 'New order arrival.' },
+      { id: 'u-2', vintage: '2024', producer: 'Covenant', wine: 'RED C Rosé Grenache', type: 'Rosé', abv: '13.0%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'uline', shelf: 'Rack 1–2 (Rosés & Whites)', coord: 'Rack 1 · 5', window: 'Drink Now', qty: 1, notes: '100% Grenache.' },
+      { id: 'u-3', vintage: '2025', producer: 'Kleinlerer', wine: 'Rosé of Cinsault', type: 'Rosé', abv: '12.1%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'uline', shelf: 'Rack 1–2 (Rosés & Whites)', coord: 'Rack 1 · 6', window: 'Drink Now', qty: 1, notes: 'Chilled staging.' },
+      { id: 'u-4', vintage: 'NV', producer: 'Hajdu', wine: 'Rosé', type: 'Rosé', abv: '12.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'uline', shelf: 'Rack 1–2 (Rosés & Whites)', coord: 'Rack 1 · 7', window: 'Drink Now', qty: 1, notes: 'Serve cold.' },
+      { id: 'u-5', vintage: '2024', producer: 'Covenant', wine: 'RED C Viognier', type: 'White', abv: '13.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'uline', shelf: 'Rack 1–2 (Rosés & Whites)', coord: 'Rack 2 · 1–4', window: 'Drink Now', qty: 4, notes: '3 new + 1 existing.' },
+      { id: 'u-6', vintage: '2023/24', producer: 'Covenant', wine: 'RED C Sauv Blanc', type: 'White', abv: '13.2%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'uline', shelf: 'Rack 1–2 (Rosés & Whites)', coord: 'Rack 2 · 5–7', window: 'Drink Now', qty: 3, notes: '2 new 2024 + 1 2023.' },
+      { id: 'u-7', vintage: '2024', producer: 'Covenant', wine: 'Solomon Blanc', type: 'White', abv: '13.4%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'uline', shelf: 'Rack 1–2 (Rosés & Whites)', coord: 'Rack 2 · 8', window: 'Drink Now', qty: 1, notes: '3 backup in Garage.' },
+      { id: 'u-8', vintage: '2025', producer: 'ESSA', wine: 'Hacia Semillon', type: 'White', abv: '13.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'uline', shelf: 'Rack 1–2 (Rosés & Whites)', coord: 'Rack 2 · 9', window: 'Drink Now', qty: 1, notes: 'Elgin.' },
+      { id: 'u-9', vintage: '2023', producer: 'ESSA', wine: 'Riesling', type: 'White', abv: '13.0%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'uline', shelf: 'Rack 1–2 (Rosés & Whites)', coord: 'Rack 2 · 10', window: 'Drink Now', qty: 1, notes: 'Hemel-en-Aarde.' },
+      { id: 'u-10', vintage: '2024', producer: 'Château Haut Condissas', wine: 'Le Blanc de Haut Condissas', type: 'White', abv: '13.5%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'uline', shelf: 'Rack 1–2 (Rosés & Whites)', coord: 'Rack 2 · 11', window: 'Drink Now', qty: 1, notes: 'Bordeaux Blanc.' },
+
+      // U-Line 2218WC — Racks 3–7 (13)
+      { id: 'u-11', vintage: '2024', producer: 'Covenant', wine: 'Pinot Noir Black Label', type: 'Red', abv: '14.5%', mev: 'Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'uline', shelf: 'Rack 3–7 (Reds & Pouring)', coord: 'Rack 3 · 1', window: 'Drink Now', qty: 1, notes: 'Easy company Mevushal.' },
+      { id: 'u-12', vintage: 'NV', producer: 'Terroir Winery', wine: 'Red Wine (Sam Soroka)', type: 'Red', abv: '14.0%', mev: 'Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'uline', shelf: 'Rack 3–7 (Reds & Pouring)', coord: 'Rack 3 · 2', window: 'Drink Now', qty: 1, notes: 'Jerusalem Vineyard.' },
+      { id: 'u-13', vintage: '2019', producer: 'Covenant Israel', wine: 'Syrah', type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'uline', shelf: 'Rack 3–7 (Reds & Pouring)', coord: 'Rack 3 · 3–4', window: 'Drink Now', qty: 2, notes: 'Staged from Bulk 3.' },
+      { id: 'u-14', vintage: '2021', producer: 'Four Gates', wine: 'Pinot Noir', type: 'Red', abv: '12.9%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'uline', shelf: 'Rack 3–7 (Reds & Pouring)', coord: 'Rack 4 · 1', window: 'Drink Now', qty: 1, notes: 'Burgundy clearance rack.' },
+      { id: 'u-15', vintage: '2021', producer: 'Vellas Père et Fils', wine: 'King of King Saint-Chinian', type: 'Red', abv: '14.0%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'uline', shelf: 'Rack 3–7 (Reds & Pouring)', coord: 'Rack 4 · 2', window: 'Drink Now', qty: 1, notes: 'Staged sample.' },
+      { id: 'u-16', vintage: '2019', producer: 'Vignobles David', wine: "Le Moure de L'Isle", type: 'Red', abv: '14.0%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'uline', shelf: 'Rack 3–7 (Reds & Pouring)', coord: 'Rack 4 · 3', window: 'Drink Now', qty: 1, notes: 'Staged sample.' },
+      { id: 'u-17', vintage: '2021', producer: 'Covenant', wine: 'Landsman Cab Franc', type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'uline', shelf: 'Rack 3–7 (Reds & Pouring)', coord: 'Rack 5 · 1', window: 'Drink Now', qty: 1, notes: 'Dry Creek Valley.' },
+      { id: 'u-18', vintage: '2022', producer: 'ESSA', wine: 'Malbec', type: 'Red', abv: '13.8%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'uline', shelf: 'Rack 3–7 (Reds & Pouring)', coord: 'Rack 5 · 2', window: 'Drink Now', qty: 1, notes: 'Stellenbosch.' },
+      { id: 'u-19', vintage: '2022', producer: 'ESSA', wine: 'Cab Sauv Blend', type: 'Red', abv: '13.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'uline', shelf: 'Rack 3–7 (Reds & Pouring)', coord: 'Rack 5 · 3', window: 'Drink Now', qty: 1, notes: 'Franschhoek.' },
+      { id: 'u-20', vintage: '2021', producer: 'Château Signac', wine: 'Pliocène Côtes du Rhône', type: 'Red', abv: '14.0%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'uline', shelf: 'Rack 3–7 (Reds & Pouring)', coord: 'Rack 6 · 1', window: 'Drink Now', qty: 1, notes: 'Grenache/Syrah.' },
+      { id: 'u-21', vintage: '2021', producer: 'Hajdu', wine: 'Grenache', type: 'Red', abv: '14.5%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'uline', shelf: 'Rack 3–7 (Reds & Pouring)', coord: 'Rack 6 · 2', window: 'Drink Now', qty: 1, notes: 'California.' },
+      { id: 'u-22', vintage: 'NV', producer: 'Shirah Wine Productions', wine: 'One Two Punch', type: 'Red', abv: '14.8%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'uline', shelf: 'Rack 3–7 (Reds & Pouring)', coord: 'Rack 7 · 1', window: 'Drink Now', qty: 1, notes: '74% Grenache / 26% Syrah.' },
+
+      // Garage Hold (14)
+      { id: 'g-1', vintage: '2024', producer: 'Covenant', wine: 'Mensch Roussane', type: 'White', abv: '13.5%', mev: 'Non-Mevushal', shape: 'Burgundy/Rhône', size: '750ml', unit: 'garage', shelf: 'Shipper Box 1', coord: 'Slots 1–6', window: '2025–2028', qty: 6, notes: 'Pull indoors Apr–May.' },
+      { id: 'g-2', vintage: '2024', producer: 'Covenant', wine: 'RED C Viognier', type: 'White', abv: '13.5%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'garage', shelf: 'Shipper Box 1', coord: 'Slots 7–9', window: '2025–2027', qty: 3, notes: 'Reserve (3 in U-Line).' },
+      { id: 'g-3', vintage: '2024', producer: 'Covenant', wine: 'Solomon Blanc', type: 'White', abv: '13.4%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'garage', shelf: 'Shipper Box 1', coord: 'Slots 10–12', window: '2025–2028', qty: 3, notes: 'Reserve (1 in U-Line).' },
+      { id: 'g-4', vintage: '2024', producer: 'Covenant', wine: 'RED C Sauv Blanc', type: 'White', abv: '13.2%', mev: 'Non-Mevushal', shape: 'Bordeaux', size: '750ml', unit: 'garage', shelf: 'Shipper Box 1', coord: 'Slots 13–14', window: '2025–2027', qty: 2, notes: 'Reserve (2 in U-Line).' },
+    ];
+
+    let data = loadData();
+    let activeTab = 'vinotemp';
+    let activeFilter = 'All';
+    let openShelves = new Set(['Bottom Deep-Hold Well', 'Rack 1–2 (Rosés & Whites)', 'Shipper Box 1']);
+    let currentQuery = '';
+    let activeSheetId = null;
+
+    const FILTERS = ['All', 'Red', 'White', 'Rosé', 'Sparkling', 'Fortified', 'Mevushal', 'Non-Mevushal', 'Burg/Odd', 'Hold 2029+'];
+
+    function loadData() {
+      try {
+        const s = localStorage.getItem(STORAGE_KEY);
+        if (s) return JSON.parse(s);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(INITIAL_DATA));
+    }
+
+    function saveData() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 1900);
+    }
+
+    function dotColor(type) {
+      return { Red: 'bg-red-600', White: 'bg-amber-200', Rosé: 'bg-pink-400', Sparkling: 'bg-yellow-400', Fortified: 'bg-amber-700' }[type] || 'bg-gray-400';
+    }
+
+    function isMatch(item) {
+      if (!currentQuery) return false;
+      const hay = `${item.vintage} ${item.producer} ${item.wine} ${item.type} ${item.mev} ${item.shelf} ${item.coord} ${item.notes}`.toLowerCase();
+      return hay.includes(currentQuery);
+    }
+
+    function toggleShelf(shelfId) {
+      if (openShelves.has(shelfId)) openShelves.delete(shelfId);
+      else openShelves.add(shelfId);
+      renderAccordions();
+    }
+
+    function jumpTo(unit, shelfId, itemId) {
+      openShelves.add(shelfId);
+      switchTab(unit);
+      renderAccordions();
+      setTimeout(() => {
+        const el = document.getElementById(`card-${itemId}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+    }
+
+    function renderJumpChips() {
+      const wrap = document.getElementById('search-jump-chips');
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (!currentQuery) {
+        wrap.classList.add('hidden');
+        wrap.classList.remove('flex');
+        clearBtn.classList.add('hidden');
+        return;
+      }
+      clearBtn.classList.remove('hidden');
+      const matches = data.filter(isMatch);
+      if (!matches.length) {
+        wrap.innerHTML = `<span class="text-xs text-gray-400 px-1">No matching bottles</span>`;
+      } else {
+        wrap.innerHTML = matches.slice(0, 12).map(m => {
+          const shortShelf = m.shelf.replace('Bottom Deep-Hold Well', 'Deep Hold').replace('Pull-Out Shelf ', 'Pull-Out ').replace('Bulk Shelf ', 'Bulk ');
+          return `<button onclick="jumpTo('${m.unit}','${m.shelf}','${m.id}')" class="shrink-0 rounded-full border border-cellar-gold/50 bg-cellar-burgundy/40 px-2.5 py-1 text-[11px] font-medium text-amber-100 active:scale-95">
+            ${shortShelf} · ${m.coord}
+          </button>`;
+        }).join('');
+      }
+      wrap.classList.remove('hidden');
+      wrap.classList.add('flex');
+    }
+
+    function buildAccordionGroup(unitKey, containerId) {
+      const container = document.getElementById(containerId);
+      const unitShelves = SHELVES.filter(s => s.unit === unitKey);
+
+      container.innerHTML = unitShelves.map(s => {
+        const items = data.filter(b => b.unit === unitKey && b.shelf === s.id);
+        const qty = items.reduce((a, b) => a + b.qty, 0);
+        const hasSearchMatch = currentQuery && items.some(isMatch);
+        const isOpen = openShelves.has(s.id) || hasSearchMatch;
+
+        return `
+          <div class="rounded-2xl border ${s.isHold ? 'border-cellar-gold/55 bg-gradient-to-br from-amber-950/35 to-[#1a181e]' : 'border-white/10 bg-cellar-card'} overflow-hidden">
+            <button onclick="toggleShelf('${s.id}')" class="flex w-full min-h-[56px] items-center justify-between gap-2 px-3.5 py-3 text-left active:bg-white/5">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${s.isHold ? 'bg-cellar-gold/25 text-cellar-gold border border-cellar-gold/50' : 'bg-white/10 text-gray-300'}">${s.badge}</span>
+                  ${hasSearchMatch ? '<span class="rounded bg-cellar-gold px-1.5 py-0.5 text-[10px] font-bold text-black">MATCH</span>' : ''}
+                </div>
+                <div class="mt-1 truncate text-sm font-semibold text-white">${s.label}</div>
+                <div class="truncate text-[11px] text-gray-400">${s.note}</div>
+              </div>
+              <div class="flex shrink-0 items-center gap-2">
+                <span class="rounded-lg bg-black/35 px-2.5 py-1 text-xs font-bold ${s.isHold ? 'text-cellar-gold' : 'text-white'}">${qty}</span>
+                <svg class="h-4 w-4 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+            </button>
+            <div class="accordion-content ${isOpen ? 'open' : ''}">
+              <div class="accordion-inner">
+                <div class="grid grid-cols-2 gap-2 border-t border-white/10 p-3 sm:grid-cols-3">
+                  ${items.map(b => `
+                    <button id="card-${b.id}" onclick="openBottomSheet('${b.id}')" class="flex min-h-[96px] flex-col justify-between rounded-xl border ${isMatch(b) ? 'match-glow' : (b.qty === 0 ? 'border-white/5 opacity-40' : 'border-white/10')} bg-[#121016] p-2.5 text-left active:scale-[0.98] transition">
+                      <div class="flex w-full items-center justify-between gap-1">
+                        <span class="flex items-center gap-1 text-[11px] font-semibold text-cellar-gold">
+                          <span class="h-2 w-2 rounded-full ${dotColor(b.type)}"></span>${b.vintage}
+                        </span>
+                        <span class="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-bold text-white">×${b.qty}</span>
+                      </div>
+                      <div class="my-1">
+                        <div class="line-clamp-1 text-xs font-semibold text-white">${b.producer}</div>
+                        <div class="line-clamp-1 text-[11px] text-gray-400">${b.wine}</div>
+                      </div>
+                      <div class="flex items-center justify-between text-[10px]">
+                        <span class="truncate text-amber-200/80">${b.coord}</span>
+                        <span class="ml-1 shrink-0 font-bold ${b.mev === 'Mevushal' ? 'text-emerald-300' : 'text-red-300'}">${b.mev === 'Mevushal' ? 'M' : 'NM'}</span>
+                      </div>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAccordions() {
+      buildAccordionGroup('vinotemp', 'vinotemp-accordions');
+      buildAccordionGroup('uline', 'uline-accordions');
+      buildAccordionGroup('garage', 'garage-accordions');
+    }
+
+    function renderFilterChips() {
+      document.getElementById('filter-chips-bar').innerHTML = FILTERS.map(f => `
+        <button onclick="setFilter('${f}')" class="shrink-0 min-h-[38px] rounded-full border px-3.5 text-xs font-medium transition ${activeFilter === f ? 'border-cellar-gold bg-cellar-burgundy text-white' : 'border-white/10 bg-cellar-card text-gray-300'}">
+          ${f}
+        </button>
+      `).join('');
+    }
+
+    function setFilter(f) {
+      activeFilter = f;
+      renderFilterChips();
+      renderList();
+    }
+
+    function renderList() {
+      const list = data.filter(b => {
+        if (currentQuery && !isMatch(b)) return false;
+        if (activeFilter === 'All') return true;
+        if (['Red', 'White', 'Rosé', 'Sparkling', 'Fortified'].includes(activeFilter)) return b.type === activeFilter;
+        if (activeFilter === 'Mevushal' || activeFilter === 'Non-Mevushal') return b.mev === activeFilter;
+        if (activeFilter === 'Burg/Odd') return b.shape.includes('Burg') || b.shape.includes('Odd') || b.shape.includes('Sparkling');
+        if (activeFilter === 'Hold 2029+') return b.window.includes('2029');
+        return true;
+      });
+      const totalBtls = list.reduce((a, b) => a + b.qty, 0);
+      document.getElementById('list-match-count').textContent = totalBtls;
+      document.getElementById('list-cards-container').innerHTML = list.map(b => `
+        <button onclick="openBottomSheet('${b.id}')" class="flex w-full items-center justify-between gap-3 rounded-2xl border border-white/10 bg-cellar-card p-3.5 text-left active:scale-[0.99]">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 text-[11px] font-semibold text-cellar-gold">
+              <span class="h-2 w-2 rounded-full ${dotColor(b.type)}"></span>
+              <span>${b.vintage}</span>
+              <span class="text-gray-500">·</span>
+              <span class="${b.mev === 'Mevushal' ? 'text-emerald-300' : 'text-red-300'}">${b.mev === 'Mevushal' ? 'M' : 'NM'}</span>
+            </div>
+            <div class="truncate text-sm font-semibold text-white">${b.producer} ${b.wine}</div>
+            <div class="truncate text-[11px] text-gray-400">${b.shelf} · ${b.coord}</div>
+          </div>
+          <div class="shrink-0 rounded-xl bg-white/10 px-3 py-1.5 text-sm font-bold text-white">×${b.qty}</div>
+        </button>
+      `).join('') || `<div class="rounded-2xl border border-white/10 bg-cellar-card p-8 text-center text-sm text-gray-400">No bottles match your filter.</div>`;
+    }
+
+    function updateTotals() {
+      const sum = arr => arr.reduce((a, b) => a + b.qty, 0);
+      const total = sum(data);
+      const vino = sum(data.filter(b => b.unit === 'vinotemp'));
+      const uline = sum(data.filter(b => b.unit === 'uline'));
+      const garage = sum(data.filter(b => b.unit === 'garage'));
+
+      document.getElementById('header-total-badge').textContent = `${total} btls`;
+      document.getElementById('vinotemp-total').textContent = vino;
+      document.getElementById('uline-cap-badge').textContent = `${uline} / 31`;
+      document.getElementById('uline-cap-bar').style.width = `${Math.min(100, (uline / 31) * 100)}%`;
+      document.getElementById('garage-banner-qty').textContent = garage;
+    }
+
+    function openBottomSheet(id) {
+      const b = data.find(x => x.id === id);
+      if (!b) return;
+      activeSheetId = id;
+      const unitLabel = b.unit === 'vinotemp' ? 'Vinotemp EL-300GFEB-L' : b.unit === 'uline' ? 'U-Line 2218WC' : 'Garage Hold';
+      document.getElementById('bottom-sheet-content').innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cellar-gold">
+              <span class="h-2.5 w-2.5 rounded-full ${dotColor(b.type)}"></span>${b.type} · ${b.vintage}
+            </div>
+            <h3 class="mt-1 font-serif text-xl font-bold text-white">${b.producer}</h3>
+            <p class="text-sm text-gray-300">${b.wine}</p>
+          </div>
+          <button onclick="closeBottomSheet()" class="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-gray-300">✕</button>
+        </div>
+
+        <div class="mt-4 grid grid-cols-2 gap-2 text-xs">
+          <div class="rounded-xl border border-white/10 bg-black/30 p-3">
+            <div class="text-gray-400">Location &amp; Slot</div>
+            <div class="mt-0.5 font-semibold text-white">${b.shelf}</div>
+            <div class="text-cellar-gold">${b.coord}</div>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-black/30 p-3">
+            <div class="text-gray-400">Drinking Window</div>
+            <div class="mt-0.5 font-semibold text-white">${b.window}</div>
+            <div class="text-gray-400">${b.abv} · ${unitLabel}</div>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-black/30 p-3">
+            <div class="text-gray-400">Bottle Shape / Size</div>
+            <div class="mt-0.5 font-semibold text-white">${b.shape}</div>
+            <div class="text-gray-400">${b.size}</div>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-black/30 p-3">
+            <div class="text-gray-400">Kosher Status</div>
+            <div class="mt-0.5 font-semibold ${b.mev === 'Mevushal' ? 'text-emerald-300' : 'text-red-300'}">${b.mev}</div>
+            <div class="text-gray-400">In-stock count</div>
+          </div>
+        </div>
+
+        <div class="mt-3 rounded-xl border border-white/10 bg-black/25 p-3 text-xs text-gray-300">
+          <span class="font-semibold text-gray-400">Notes:</span> ${b.notes}
+        </div>
+
+        <!-- Huge Thumb-Friendly Pour / Restock Controls -->
+        <div class="mt-4 grid grid-cols-3 items-center gap-2.5">
+          <button onclick="adjustQty('${b.id}', -1)" class="min-h-[52px] rounded-2xl border border-red-500/40 bg-cellar-burgundy/40 text-sm font-bold text-red-100 active:scale-95">
+            − Pour
+          </button>
+          <div class="text-center">
+            <div class="font-serif text-2xl font-bold text-cellar-gold">${b.qty}</div>
+            <div class="text-[10px] uppercase tracking-wider text-gray-400">remaining</div>
+          </div>
+          <button onclick="adjustQty('${b.id}', 1)" class="min-h-[52px] rounded-2xl border border-cellar-gold/50 bg-cellar-gold/20 text-sm font-bold text-amber-100 active:scale-95">
+            + Restock
+          </button>
+        </div>
+      `;
+      const sheet = document.getElementById('bottom-sheet');
+      sheet.classList.remove('hidden');
+      requestAnimationFrame(() => sheet.classList.add('open'));
+    }
+
+    function closeBottomSheet() {
+      const sheet = document.getElementById('bottom-sheet');
+      sheet.classList.remove('open');
+      setTimeout(() => sheet.classList.add('hidden'), 260);
+    }
+
+    function adjustQty(id, delta) {
+      const b = data.find(x => x.id === id);
+      if (!b) return;
+      const next = Math.max(0, b.qty + delta);
+      if (next === b.qty) return;
+      b.qty = next;
+      saveData();
+      renderAll();
+      openBottomSheet(id);
+      showToast(`${b.wine}: ${b.qty} left`);
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`panel-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-btn flex min-h-[48px] flex-col items-center justify-center rounded-xl text-[11px] font-semibold text-cellar-gold bg-cellar-burgundy/40 border border-cellar-gold/30'
+          : 'nav-btn flex min-h-[48px] flex-col items-center justify-center rounded-xl text-[11px] font-medium text-gray-400 border border-transparent';
+      });
+    }
+
+    function clearGlobalSearch() {
+      document.getElementById('global-search').value = '';
+      currentQuery = '';
+      renderJumpChips();
+      renderAccordions();
+      renderList();
+    }
+
+    function openResetSheet() {
+      const m = document.getElementById('reset-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeResetSheet() {
+      const m = document.getElementById('reset-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function confirmReset() {
+      localStorage.removeItem(STORAGE_KEY);
+      data = JSON.parse(JSON.stringify(INITIAL_DATA));
+      closeResetSheet();
+      renderAll();
+      showToast('Reset to 298 bottles');
+    }
+
+    function exportCSV() {
+      const headers = ['Vintage', 'Producer', 'Wine', 'Type', 'ABV', 'Mevushal', 'Shape', 'Size', 'Unit', 'Shelf', 'Coordinate', 'Window', 'Qty', 'Notes'];
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csv = [headers.join(','), ...data.map(b => [b.vintage, b.producer, b.wine, b.type, b.abv, b.mev, b.shape, b.size, b.unit, b.shelf, b.coord, b.window, b.qty, b.notes].map(esc).join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'kosher_wine_cellar_mobile.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV Exported');
+    }
+
+    function renderAll() {
+      updateTotals();
+      renderAccordions();
+      renderFilterChips();
+      renderList();
+      renderJumpChips();
+    }
+
+    // Bind events
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.getElementById('global-search').addEventListener('input', (e) => {
+      currentQuery = e.target.value.toLowerCase().trim();
+      renderJumpChips();
+      renderAccordions();
+      renderList();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      switchTab('vinotemp');
+    });
+  </script>
+</body>
+</html>
