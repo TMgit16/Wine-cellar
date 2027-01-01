@@ -9,354 +9,354 @@
 <title>Kosher Wine Cellar Mapper</title>
 <link rel="manifest" href="manifest.json">
 <style>
-  :root {
-    --bg: #0f0d0c;
-    --surface: #1a1614;
-    --surface-2: #241f1c;
-    --border: #332b27;
-    --wine: #722f37;
-    --wine-light: #9e434e;
-    --gold: #d4af37;
-    --gold-dim: rgba(212, 175, 55, 0.16);
-    --text: #f5efe9;
-    --muted: #a69990;
-    --ok: #5c9e6f;
-    --nav-h: 64px;
-    --radius: 14px;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0; padding: 0;
-    background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    padding-bottom: calc(var(--nav-h) + 20px);
-  }
-  header {
-    position: sticky; top: 0; z-index: 50;
-    background: rgba(15, 13, 12, 0.94);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--border);
-    padding: 12px 14px 10px;
-  }
-  .header-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    margin-bottom: 8px;
-  }
-  .brand { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-  .total-pill {
-    background: var(--surface-2); border: 1px solid var(--border);
-    color: var(--gold); font-size: 0.78rem; font-weight: 700;
-    padding: 4px 10px; border-radius: 999px;
-  }
-  .search-wrap { position: relative; }
-  #globalSearch {
-    width: 100%; background: var(--surface); color: var(--text);
-    border: 1px solid var(--border); border-radius: 10px;
-    padding: 10px 36px 10px 12px; font-size: 0.95rem; outline: none;
-  }
-  #globalSearch:focus { border-color: var(--gold); }
-  #clearSearch {
-    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-    background: none; border: none; color: var(--muted); font-size: 1.1rem;
-    padding: 4px; display: none; cursor: pointer;
-  }
-  #jumpChips {
-    display: flex; gap: 6px; overflow-x: auto; padding-top: 8px;
-    scrollbar-width: none;
-  }
-  #jumpChips::-webkit-scrollbar { display: none; }
-  .jump-chip {
-    flex: 0 0 auto;
-    background: var(--gold-dim); border: 1px solid var(--gold);
-    color: var(--gold); font-size: 0.72rem; font-weight: 600;
-    padding: 4px 9px; border-radius: 999px; cursor: pointer;
-    white-space: nowrap;
-  }
-  main { padding: 12px 14px; }
-  .view { display: none; }
-  .view.active { display: block; }
-  .zone-banner {
-    display: flex; align-items: center; justify-content: space-between;
-    background: linear-gradient(90deg, rgba(114,47,55,0.38), rgba(26,22,20,0.9));
-    border: 1px solid var(--border); border-left: 4px solid var(--wine-light);
-    border-radius: 10px; padding: 9px 12px; margin: 14px 0 8px;
-    font-size: 0.8rem; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
-  }
-  .zone-banner.control-panel {
-    background: #14171c; border-color: #2c3e50; border-left: 4px solid #38bdf8;
-    color: #bae6fd; justify-content: center; gap: 18px; letter-spacing: 1px;
-  }
-  .zone-banner.spring {
-    background: linear-gradient(90deg, rgba(92,158,111,0.24), rgba(26,22,20,0.95));
-    border-left-color: var(--ok); color: #a7f3d0;
-  }
-  .shelf-card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius); margin-bottom: 10px; overflow: hidden;
-    transition: border-color 0.2s, box-shadow 0.2s;
-  }
-  .shelf-card.hold-card { border-color: rgba(212,175,55,0.55); }
-  .shelf-card.drag-over {
-    border-color: var(--gold) !important;
-    box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(212,175,55,0.35);
-    background: #231e19;
-  }
-  .shelf-header {
-    width: 100%; background: none; border: none; color: var(--text);
-    padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
-    text-align: left; cursor: pointer;
-  }
-  .shelf-title { font-weight: 700; font-size: 0.94rem; }
-  .shelf-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
-  .shelf-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-  .badge-count {
-    background: var(--surface-2); border: 1px solid var(--border);
-    color: var(--text); font-size: 0.75rem; font-weight: 700;
-    padding: 3px 8px; border-radius: 999px;
-  }
-  .hold-card .badge-count { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
-  .chevron { color: var(--muted); font-size: 0.9rem; transition: transform 0.2s; }
-  .shelf-card.open .chevron { transform: rotate(180deg); }
-  .shelf-body { display: none; padding: 0 12px 12px; border-top: 1px solid var(--border); }
-  .shelf-card.open .shelf-body { display: block; }
-  .layer-label {
-    font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
-    color: var(--muted); margin: 10px 0 6px; display: flex; justify-content: space-between;
-  }
-  .slot-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 7px;
-  }
-  .slot-grid.expanded-bottles {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 5px;
-  }
-  .slot-tile {
-    background: var(--surface-2); border: 1px solid var(--border);
-    border-radius: 10px; padding: 8px 9px; cursor: pointer;
-    transition: transform 0.12s, border-color 0.2s, opacity 0.2s;
-    user-select: none;
-  }
-  .slot-tile:active { transform: scale(0.98); }
-  .slot-tile.dragging { opacity: 0.4; border: 1px dashed var(--gold); }
-  .slot-tile.type-red { border-left: 3px solid var(--wine-light); }
-  .slot-tile.type-white { border-left: 3px solid #e5d8a6; }
-  .slot-tile.type-rose { border-left: 3px solid #e38ca6; }
-  .slot-tile.type-sparkling { border-left: 3px solid #93c5fd; }
-  .slot-tile.type-fortified { border-left: 3px solid #d97706; }
-  .slot-tile.hold-tile { border-color: rgba(212,175,55,0.5); background: rgba(212,175,55,0.08); }
-  .slot-tile.match-glow {
-    border-color: var(--gold) !important;
-    box-shadow: 0 0 0 2px var(--gold), 0 0 14px rgba(212,175,55,0.55);
-    animation: pulseGlow 1.3s ease-in-out infinite alternate;
-  }
-  .slot-tile.slot-empty {
-    border-style: dashed;
-    opacity: 0.42;
-    cursor: default;
-    background: transparent;
-  }
-  .slot-tile.slot-empty .empty-label { color: var(--muted); font-weight: 500; font-size: 0.7rem; }
-  @keyframes pulseGlow {
-    from { box-shadow: 0 0 0 1px var(--gold), 0 0 6px rgba(212,175,55,0.4); }
-    to { box-shadow: 0 0 0 2px var(--gold), 0 0 16px rgba(212,175,55,0.8); }
-  }
-  .tile-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 3px; }
-  .tile-qty { font-weight: 800; font-size: 0.78rem; color: var(--gold); }
-  .tile-pos { font-size: 0.65rem; color: var(--muted); }
-  .tile-name { font-size: 0.78rem; font-weight: 600; line-height: 1.25; }
-  .tile-meta { font-size: 0.68rem; color: var(--muted); margin-top: 3px; }
-  .drag-hint { font-size: 0.66rem; color: var(--muted); margin: 0 0 10px; text-align: center; }
-  .toolbar-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    margin: 0 0 10px; flex-wrap: wrap;
-  }
-  .toggle-pill {
-    background: var(--surface); border: 1px solid var(--border); color: var(--text);
-    border-radius: 999px; padding: 6px 12px; font-size: 0.75rem; font-weight: 700;
-    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-  }
-  .toggle-pill.active {
-    background: var(--gold-dim); border-color: var(--gold); color: var(--gold);
-  }
-  .slot-tile.single-bottle-tile { padding: 6px 7px; min-height: 68px; }
-  .slot-tile.single-bottle-tile .tile-name { font-size: 0.7rem; }
-  .slot-tile.single-bottle-tile .tile-meta {
-    font-size: 0.62rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .row-overflow-note { font-size: 0.66rem; color: var(--gold); margin-top: 5px; }
-  .row-label {
-    font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
-    color: var(--muted); margin: 6px 0 3px; display: flex; justify-content: space-between;
-  }
-  .toast-banner {
-    position: fixed; left: 14px; right: 14px; bottom: calc(var(--nav-h) + 12px); z-index: 120;
-    background: #1f1a17; border: 1px solid var(--gold); color: var(--text);
-    border-radius: 12px; padding: 10px 14px; font-size: 0.82rem; font-weight: 600;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
-    opacity: 0; transform: translateY(12px); pointer-events: none;
-    transition: opacity 0.2s, transform 0.2s;
-  }
-  .toast-banner.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
-  .cap-box {
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 12px 14px; margin-bottom: 12px;
-  }
-  .cap-row { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; margin-bottom: 6px; }
-  .cap-track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
-  .cap-fill { height: 100%; background: linear-gradient(90deg, var(--wine), var(--gold)); border-radius: 999px; transition: width 0.25s; }
-  .list-controls { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 6px; scrollbar-width: none; }
-  .list-controls::-webkit-scrollbar { display: none; }
-  .filter-chip {
-    flex: 0 0 auto; background: var(--surface); border: 1px solid var(--border);
-    color: var(--muted); font-size: 0.75rem; font-weight: 600;
-    padding: 6px 11px; border-radius: 999px; cursor: pointer;
-  }
-  .filter-chip.active { background: var(--wine); border-color: var(--wine-light); color: var(--text); }
-  .btn-export, .btn-secondary {
-    width: 100%; background: var(--surface-2); border: 1px solid var(--gold);
-    color: var(--gold); font-weight: 700; font-size: 0.85rem;
-    padding: 10px; border-radius: 10px; margin-bottom: 8px; cursor: pointer;
-  }
-  .btn-secondary { border-color: var(--border); color: var(--text); margin-bottom: 10px; }
-  .list-item {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
-    display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer;
-  }
-  .list-item-qty {
-    background: var(--surface-2); border: 1px solid var(--border);
-    color: var(--gold); font-weight: 800; font-size: 0.92rem;
-    min-width: 38px; height: 38px; border-radius: 10px;
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  }
-  nav.bottom-nav {
-    position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-h);
-    background: rgba(20, 17, 15, 0.97); backdrop-filter: blur(12px);
-    border-top: 1px solid var(--border);
-    display: grid; grid-template-columns: repeat(4, 1fr); z-index: 60;
-  }
-  .nav-btn {
-    background: none; border: none; color: var(--muted);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-    font-size: 0.7rem; font-weight: 600; cursor: pointer;
-  }
-  .nav-btn .ico { font-size: 1.2rem; }
-  .nav-btn.active { color: var(--gold); }
-  #modalBackdrop {
-    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 90;
-  }
-  #modalBackdrop.open { display: block; }
-  #detailSheet, #addSheet {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 100;
-    background: var(--surface); border-top: 1px solid var(--border);
-    border-radius: 20px 20px 0 0; padding: 14px 16px 26px;
-    transform: translateY(105%); transition: transform 0.22s ease-out;
-    max-height: 88vh; overflow-y: auto;
-  }
-  #detailSheet.open, #addSheet.open { transform: translateY(0); }
-  .sheet-handle { width: 40px; height: 4px; background: var(--border); border-radius: 99px; margin: 0 auto 12px; }
-  .sheet-title { font-size: 1.08rem; font-weight: 800; line-height: 1.25; }
-  .sheet-sub { font-size: 0.84rem; color: var(--muted); margin: 4px 0 12px; }
-  .sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-  .sheet-stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
-  .sheet-stat-lbl { font-size: 0.66rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
-  .sheet-stat-val { font-size: 0.85rem; font-weight: 600; margin-top: 2px; }
-  .qty-controls { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin-bottom: 10px; }
-  .qty-btn {
-    padding: 13px; border-radius: 12px; border: 1px solid var(--border);
-    font-size: 0.95rem; font-weight: 800; cursor: pointer; color: var(--text);
-  }
-  .btn-pour { background: var(--wine); border-color: var(--wine-light); }
-  .btn-restock { background: #26402d; border-color: var(--ok); }
-  .qty-big { font-size: 1.5rem; font-weight: 800; color: var(--gold); min-width: 48px; text-align: center; }
-  .move-box, .add-box {
-    margin-top: 12px; padding: 12px;
-    background: var(--surface-2); border: 1px solid var(--border);
-    border-radius: 12px;
-  }
-  .move-title {
-    font-size: 0.72rem; font-weight: 800; text-transform: uppercase;
-    letter-spacing: 0.6px; color: var(--gold); margin-bottom: 8px;
-  }
-  .move-row, .form-row { margin-bottom: 8px; }
-  .move-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-  .move-label {
-    font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.4px; color: var(--muted); margin-bottom: 4px; display: block;
-  }
-  .move-select, .move-qty-input, .form-input {
-    width: 100%; background: var(--surface); color: var(--text);
-    border: 1px solid var(--border); border-radius: 10px;
-    padding: 10px; font-size: 0.88rem; outline: none;
-  }
-  .move-select:focus, .move-qty-input:focus, .form-input:focus { border-color: var(--gold); }
-  .btn-move, .btn-add {
-    width: 100%; padding: 11px; border-radius: 10px;
-    background: var(--gold); color: #0f0d0c; border: none;
-    font-size: 0.9rem; font-weight: 800; cursor: pointer;
-  }
-  .btn-danger {
-    width: 100%; padding: 11px; border-radius: 10px; margin-top: 8px;
-    background: transparent; color: #e07a7a; border: 1px solid #5c3030;
-    font-size: 0.85rem; font-weight: 700; cursor: pointer;
-  }
-  .reset-note { font-size: 0.72rem; color: var(--muted); text-align: center; margin-top: 12px; }
-  .fab-add {
-    position: fixed; right: 16px; bottom: calc(var(--nav-h) + 18px); z-index: 70;
-    width: 52px; height: 52px; border-radius: 50%;
-    background: var(--gold); color: #0f0d0c; border: none;
-    font-size: 1.6rem; font-weight: 700; cursor: pointer;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
-  }
-  .storage-error {
-    margin: 10px 0; padding: 10px 12px; border-radius: 10px;
-    background: rgba(224,122,122,0.15); border: 1px solid #5c3030; color: #f5c2c2;
-    font-size: 0.82rem;
-  }
+ :root {
+ --bg: #0f0d0c;
+ --surface: #1a1614;
+ --surface-2: #241f1c;
+ --border: #332b27;
+ --wine: #722f37;
+ --wine-light: #9e434e;
+ --gold: #d4af37;
+ --gold-dim: rgba(212, 175, 55, 0.16);
+ --text: #f5efe9;
+ --muted: #a69990;
+ --ok: #5c9e6f;
+ --nav-h: 64px;
+ --radius: 14px;
+ }
+ * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+ html, body {
+ margin: 0; padding: 0;
+ background: var(--bg); color: var(--text);
+ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+ padding-bottom: calc(var(--nav-h) + 20px);
+ }
+ header {
+ position: sticky; top: 0; z-index: 50;
+ background: rgba(15, 13, 12, 0.94);
+ backdrop-filter: blur(10px);
+ border-bottom: 1px solid var(--border);
+ padding: 12px 14px 10px;
+ }
+ .header-top {
+ display: flex; align-items: center; justify-content: space-between; gap: 10px;
+ margin-bottom: 8px;
+ }
+ .brand { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+ .total-pill {
+ background: var(--surface-2); border: 1px solid var(--border);
+ color: var(--gold); font-size: 0.78rem; font-weight: 700;
+ padding: 4px 10px; border-radius: 999px;
+ }
+ .search-wrap { position: relative; }
+ #globalSearch {
+ width: 100%; background: var(--surface); color: var(--text);
+ border: 1px solid var(--border); border-radius: 10px;
+ padding: 10px 36px 10px 12px; font-size: 0.95rem; outline: none;
+ }
+ #globalSearch:focus { border-color: var(--gold); }
+ #clearSearch {
+ position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+ background: none; border: none; color: var(--muted); font-size: 1.1rem;
+ padding: 4px; display: none; cursor: pointer;
+ }
+ #jumpChips {
+ display: flex; gap: 6px; overflow-x: auto; padding-top: 8px;
+ scrollbar-width: none;
+ }
+ #jumpChips::-webkit-scrollbar { display: none; }
+ .jump-chip {
+ flex: 0 0 auto;
+ background: var(--gold-dim); border: 1px solid var(--gold);
+ color: var(--gold); font-size: 0.72rem; font-weight: 600;
+ padding: 4px 9px; border-radius: 999px; cursor: pointer;
+ white-space: nowrap;
+ }
+ main { padding: 12px 14px; }
+ .view { display: none; }
+ .view.active { display: block; }
+ .zone-banner {
+ display: flex; align-items: center; justify-content: space-between;
+ background: linear-gradient(90deg, rgba(114,47,55,0.38), rgba(26,22,20,0.9));
+ border: 1px solid var(--border); border-left: 4px solid var(--wine-light);
+ border-radius: 10px; padding: 9px 12px; margin: 14px 0 8px;
+ font-size: 0.8rem; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+ }
+ .zone-banner.control-panel {
+ background: #14171c; border-color: #2c3e50; border-left: 4px solid #38bdf8;
+ color: #bae6fd; justify-content: center; gap: 18px; letter-spacing: 1px;
+ }
+ .zone-banner.spring {
+ background: linear-gradient(90deg, rgba(92,158,111,0.24), rgba(26,22,20,0.95));
+ border-left-color: var(--ok); color: #a7f3d0;
+ }
+ .shelf-card {
+ background: var(--surface); border: 1px solid var(--border);
+ border-radius: var(--radius); margin-bottom: 10px; overflow: hidden;
+ transition: border-color 0.2s, box-shadow 0.2s;
+ }
+ .shelf-card.hold-card { border-color: rgba(212,175,55,0.55); }
+ .shelf-card.drag-over {
+ border-color: var(--gold) !important;
+ box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(212,175,55,0.35);
+ background: #231e19;
+ }
+ .shelf-header {
+ width: 100%; background: none; border: none; color: var(--text);
+ padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
+ text-align: left; cursor: pointer;
+ }
+ .shelf-title { font-weight: 700; font-size: 0.94rem; }
+ .shelf-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+ .shelf-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+ .badge-count {
+ background: var(--surface-2); border: 1px solid var(--border);
+ color: var(--text); font-size: 0.75rem; font-weight: 700;
+ padding: 3px 8px; border-radius: 999px;
+ }
+ .hold-card .badge-count { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
+ .chevron { color: var(--muted); font-size: 0.9rem; transition: transform 0.2s; }
+ .shelf-card.open .chevron { transform: rotate(180deg); }
+ .shelf-body { display: none; padding: 0 12px 12px; border-top: 1px solid var(--border); }
+ .shelf-card.open .shelf-body { display: block; }
+ .layer-label {
+ font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+ color: var(--muted); margin: 10px 0 6px; display: flex; justify-content: space-between;
+ }
+ .slot-grid {
+ display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 7px;
+ }
+ .slot-grid.expanded-bottles {
+ grid-template-columns: repeat(8, minmax(0, 1fr));
+ gap: 5px;
+ }
+ .slot-tile {
+ background: var(--surface-2); border: 1px solid var(--border);
+ border-radius: 10px; padding: 8px 9px; cursor: pointer;
+ transition: transform 0.12s, border-color 0.2s, opacity 0.2s;
+ user-select: none;
+ }
+ .slot-tile:active { transform: scale(0.98); }
+ .slot-tile.dragging { opacity: 0.4; border: 1px dashed var(--gold); }
+ .slot-tile.type-red { border-left: 3px solid var(--wine-light); }
+ .slot-tile.type-white { border-left: 3px solid #e5d8a6; }
+ .slot-tile.type-rose { border-left: 3px solid #e38ca6; }
+ .slot-tile.type-sparkling { border-left: 3px solid #93c5fd; }
+ .slot-tile.type-fortified { border-left: 3px solid #d97706; }
+ .slot-tile.hold-tile { border-color: rgba(212,175,55,0.5); background: rgba(212,175,55,0.08); }
+ .slot-tile.match-glow {
+ border-color: var(--gold) !important;
+ box-shadow: 0 0 0 2px var(--gold), 0 0 14px rgba(212,175,55,0.55);
+ animation: pulseGlow 1.3s ease-in-out infinite alternate;
+ }
+ .slot-tile.slot-empty {
+ border-style: dashed;
+ opacity: 0.42;
+ cursor: default;
+ background: transparent;
+ }
+ .slot-tile.slot-empty .empty-label { color: var(--muted); font-weight: 500; font-size: 0.7rem; }
+ @keyframes pulseGlow {
+ from { box-shadow: 0 0 0 1px var(--gold), 0 0 6px rgba(212,175,55,0.4); }
+ to { box-shadow: 0 0 0 2px var(--gold), 0 0 16px rgba(212,175,55,0.8); }
+ }
+ .tile-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 3px; }
+ .tile-qty { font-weight: 800; font-size: 0.78rem; color: var(--gold); }
+ .tile-pos { font-size: 0.65rem; color: var(--muted); }
+ .tile-name { font-size: 0.78rem; font-weight: 600; line-height: 1.25; }
+ .tile-meta { font-size: 0.68rem; color: var(--muted); margin-top: 3px; }
+ .drag-hint { font-size: 0.66rem; color: var(--muted); margin: 0 0 10px; text-align: center; }
+ .toolbar-row {
+ display: flex; align-items: center; justify-content: space-between; gap: 8px;
+ margin: 0 0 10px; flex-wrap: wrap;
+ }
+ .toggle-pill {
+ background: var(--surface); border: 1px solid var(--border); color: var(--text);
+ border-radius: 999px; padding: 6px 12px; font-size: 0.75rem; font-weight: 700;
+ cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+ }
+ .toggle-pill.active {
+ background: var(--gold-dim); border-color: var(--gold); color: var(--gold);
+ }
+ .slot-tile.single-bottle-tile { padding: 6px 7px; min-height: 68px; }
+ .slot-tile.single-bottle-tile .tile-name { font-size: 0.7rem; }
+ .slot-tile.single-bottle-tile .tile-meta {
+ font-size: 0.62rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+ }
+ .row-overflow-note { font-size: 0.66rem; color: var(--gold); margin-top: 5px; }
+ .row-label {
+ font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+ color: var(--muted); margin: 6px 0 3px; display: flex; justify-content: space-between;
+ }
+ .toast-banner {
+ position: fixed; left: 14px; right: 14px; bottom: calc(var(--nav-h) + 12px); z-index: 120;
+ background: #1f1a17; border: 1px solid var(--gold); color: var(--text);
+ border-radius: 12px; padding: 10px 14px; font-size: 0.82rem; font-weight: 600;
+ box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+ opacity: 0; transform: translateY(12px); pointer-events: none;
+ transition: opacity 0.2s, transform 0.2s;
+ }
+ .toast-banner.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+ .cap-box {
+ background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+ padding: 12px 14px; margin-bottom: 12px;
+ }
+ .cap-row { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; margin-bottom: 6px; }
+ .cap-track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+ .cap-fill { height: 100%; background: linear-gradient(90deg, var(--wine), var(--gold)); border-radius: 999px; transition: width 0.25s; }
+ .list-controls { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 6px; scrollbar-width: none; }
+ .list-controls::-webkit-scrollbar { display: none; }
+ .filter-chip {
+ flex: 0 0 auto; background: var(--surface); border: 1px solid var(--border);
+ color: var(--muted); font-size: 0.75rem; font-weight: 600;
+ padding: 6px 11px; border-radius: 999px; cursor: pointer;
+ }
+ .filter-chip.active { background: var(--wine); border-color: var(--wine-light); color: var(--text); }
+ .btn-export, .btn-secondary {
+ width: 100%; background: var(--surface-2); border: 1px solid var(--gold);
+ color: var(--gold); font-weight: 700; font-size: 0.85rem;
+ padding: 10px; border-radius: 10px; margin-bottom: 8px; cursor: pointer;
+ }
+ .btn-secondary { border-color: var(--border); color: var(--text); margin-bottom: 10px; }
+ .list-item {
+ background: var(--surface); border: 1px solid var(--border);
+ border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
+ display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer;
+ }
+ .list-item-qty {
+ background: var(--surface-2); border: 1px solid var(--border);
+ color: var(--gold); font-weight: 800; font-size: 0.92rem;
+ min-width: 38px; height: 38px; border-radius: 10px;
+ display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+ }
+ nav.bottom-nav {
+ position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-h);
+ background: rgba(20, 17, 15, 0.97); backdrop-filter: blur(12px);
+ border-top: 1px solid var(--border);
+ display: grid; grid-template-columns: repeat(4, 1fr); z-index: 60;
+ }
+ .nav-btn {
+ background: none; border: none; color: var(--muted);
+ display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+ font-size: 0.7rem; font-weight: 600; cursor: pointer;
+ }
+ .nav-btn .ico { font-size: 1.2rem; }
+ .nav-btn.active { color: var(--gold); }
+ #modalBackdrop {
+ display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 90;
+ }
+ #modalBackdrop.open { display: block; }
+ #detailSheet, #addSheet {
+ position: fixed; left: 0; right: 0; bottom: 0; z-index: 100;
+ background: var(--surface); border-top: 1px solid var(--border);
+ border-radius: 20px 20px 0 0; padding: 14px 16px 26px;
+ transform: translateY(105%); transition: transform 0.22s ease-out;
+ max-height: 88vh; overflow-y: auto;
+ }
+ #detailSheet.open, #addSheet.open { transform: translateY(0); }
+ .sheet-handle { width: 40px; height: 4px; background: var(--border); border-radius: 99px; margin: 0 auto 12px; }
+ .sheet-title { font-size: 1.08rem; font-weight: 800; line-height: 1.25; }
+ .sheet-sub { font-size: 0.84rem; color: var(--muted); margin: 4px 0 12px; }
+ .sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+ .sheet-stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+ .sheet-stat-lbl { font-size: 0.66rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+ .sheet-stat-val { font-size: 0.85rem; font-weight: 600; margin-top: 2px; }
+ .qty-controls { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin-bottom: 10px; }
+ .qty-btn {
+ padding: 13px; border-radius: 12px; border: 1px solid var(--border);
+ font-size: 0.95rem; font-weight: 800; cursor: pointer; color: var(--text);
+ }
+ .btn-pour { background: var(--wine); border-color: var(--wine-light); }
+ .btn-restock { background: #26402d; border-color: var(--ok); }
+ .qty-big { font-size: 1.5rem; font-weight: 800; color: var(--gold); min-width: 48px; text-align: center; }
+ .move-box, .add-box {
+ margin-top: 12px; padding: 12px;
+ background: var(--surface-2); border: 1px solid var(--border);
+ border-radius: 12px;
+ }
+ .move-title {
+ font-size: 0.72rem; font-weight: 800; text-transform: uppercase;
+ letter-spacing: 0.6px; color: var(--gold); margin-bottom: 8px;
+ }
+ .move-row, .form-row { margin-bottom: 8px; }
+ .move-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+ .move-label {
+ font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+ letter-spacing: 0.4px; color: var(--muted); margin-bottom: 4px; display: block;
+ }
+ .move-select, .move-qty-input, .form-input {
+ width: 100%; background: var(--surface); color: var(--text);
+ border: 1px solid var(--border); border-radius: 10px;
+ padding: 10px; font-size: 0.88rem; outline: none;
+ }
+ .move-select:focus, .move-qty-input:focus, .form-input:focus { border-color: var(--gold); }
+ .btn-move, .btn-add {
+ width: 100%; padding: 11px; border-radius: 10px;
+ background: var(--gold); color: #0f0d0c; border: none;
+ font-size: 0.9rem; font-weight: 800; cursor: pointer;
+ }
+ .btn-danger {
+ width: 100%; padding: 11px; border-radius: 10px; margin-top: 8px;
+ background: transparent; color: #e07a7a; border: 1px solid #5c3030;
+ font-size: 0.85rem; font-weight: 700; cursor: pointer;
+ }
+ .reset-note { font-size: 0.72rem; color: var(--muted); text-align: center; margin-top: 12px; }
+ .fab-add {
+ position: fixed; right: 16px; bottom: calc(var(--nav-h) + 18px); z-index: 70;
+ width: 52px; height: 52px; border-radius: 50%;
+ background: var(--gold); color: #0f0d0c; border: none;
+ font-size: 1.6rem; font-weight: 700; cursor: pointer;
+ box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+ }
+ .storage-error {
+ margin: 10px 0; padding: 10px 12px; border-radius: 10px;
+ background: rgba(224,122,122,0.15); border: 1px solid #5c3030; color: #f5c2c2;
+ font-size: 0.82rem;
+ }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="header-top">
-    <div class="brand">🍷 Kosher Wine Cellar</div>
-    <div class="total-pill" id="headerTotal">0 bottles</div>
-  </div>
-  <div class="search-wrap">
-    <input id="globalSearch" type="search" placeholder="Search producer, wine, vintage, shelf..." autocomplete="off">
-    <button id="clearSearch" aria-label="Clear search">✕</button>
-  </div>
-  <div id="jumpChips"></div>
+ <div class="header-top">
+ <div class="brand">🍷 Kosher Wine Cellar</div>
+ <div class="total-pill" id="headerTotal">0 bottles</div>
+ </div>
+ <div class="search-wrap">
+ <input id="globalSearch" type="search" placeholder="Search producer, wine, vintage, shelf..." autocomplete="off">
+ <button id="clearSearch" aria-label="Clear search">✕</button>
+ </div>
+ <div id="jumpChips"></div>
 </header>
 
 <main>
-  <div id="storageWarning" class="storage-error" style="display:none;"></div>
-  <section id="view-vinotemp" class="view active"></section>
-  <section id="view-uline" class="view"></section>
-  <section id="view-garage" class="view"></section>
-  <section id="view-list" class="view">
-    <div class="list-controls" id="filterBar">
-      <button class="filter-chip active" data-filter="All">All</button>
-      <button class="filter-chip" data-filter="Vinotemp">Vinotemp</button>
-      <button class="filter-chip" data-filter="U-Line">U-Line</button>
-      <button class="filter-chip" data-filter="Garage">Garage</button>
-      <button class="filter-chip" data-filter="Red">Red</button>
-      <button class="filter-chip" data-filter="White">White</button>
-      <button class="filter-chip" data-filter="Mevushal">Mevushal</button>
-      <button class="filter-chip" data-filter="HOLD">Hold</button>
-    </div>
-    <button class="btn-export" id="exportCsvBtn">⬇ Export Updated CSV</button>
-    <button class="btn-secondary" id="importCsvBtn">⬆ Import CSV (merge/replace)</button>
-    <input type="file" id="importFile" accept=".csv,text/csv" style="display:none">
-    <div id="listContainer"></div>
-  </section>
+ <div id="storageWarning" class="storage-error" style="display:none;"></div>
+ <section id="view-vinotemp" class="view active"></section>
+ <section id="view-uline" class="view"></section>
+ <section id="view-garage" class="view"></section>
+ <section id="view-list" class="view">
+ <div class="list-controls" id="filterBar">
+ <button class="filter-chip active" data-filter="All">All</button>
+ <button class="filter-chip" data-filter="Vinotemp">Vinotemp</button>
+ <button class="filter-chip" data-filter="U-Line">U-Line</button>
+ <button class="filter-chip" data-filter="Garage">Garage</button>
+ <button class="filter-chip" data-filter="Red">Red</button>
+ <button class="filter-chip" data-filter="White">White</button>
+ <button class="filter-chip" data-filter="Mevushal">Mevushal</button>
+ <button class="filter-chip" data-filter="HOLD">Hold</button>
+ </div>
+ <button class="btn-export" id="exportCsvBtn">⬇ Export Updated CSV</button>
+ <button class="btn-secondary" id="importCsvBtn">⬆ Import CSV (merge/replace)</button>
+ <input type="file" id="importFile" accept=".csv,text/csv" style="display:none">
+ <div id="listContainer"></div>
+ </section>
 </main>
 
 <nav class="bottom-nav">
-  <button class="nav-btn active" data-tab="vinotemp"><span class="ico">🗄️</span><span>Vinotemp</span></button>
-  <button class="nav-btn" data-tab="uline"><span class="ico">🧊</span><span>U-Line</span></button>
-  <button class="nav-btn" data-tab="garage"><span class="ico">📦</span><span>Garage</span></button>
-  <button class="nav-btn" data-tab="list"><span class="ico">📋</span><span>List</span></button>
+ <button class="nav-btn active" data-tab="vinotemp"><span class="ico">🗄️</span><span>Vinotemp</span></button>
+ <button class="nav-btn" data-tab="uline"><span class="ico">🧊</span><span>U-Line</span></button>
+ <button class="nav-btn" data-tab="garage"><span class="ico">📦</span><span>Garage</span></button>
+ <button class="nav-btn" data-tab="list"><span class="ico">📋</span><span>List</span></button>
 </nav>
 
 <button class="fab-add" id="fabAdd" title="Add bottle" aria-label="Add bottle">+</button>
@@ -364,111 +364,111 @@
 <div id="modalBackdrop"></div>
 
 <div id="detailSheet">
-  <div class="sheet-handle"></div>
-  <div class="sheet-title" id="sheetTitle"></div>
-  <div class="sheet-sub" id="sheetSub"></div>
-  <div class="sheet-grid" id="sheetStats"></div>
-  <div class="qty-controls">
-    <button class="qty-btn btn-pour" id="btnPour">− Pour</button>
-    <div class="qty-big" id="sheetQty">0</div>
-    <button class="qty-btn btn-restock" id="btnRestock">+ Restock</button>
-  </div>
-  <div class="move-box">
-    <div class="move-title">⇄ Move Some or All Bottles</div>
-    <div class="move-row">
-      <label class="move-label" for="moveTarget">Destination Shelf / Rack</label>
-      <select id="moveTarget" class="move-select"></select>
-    </div>
-    <div class="move-row-2">
-      <div>
-        <label class="move-label" for="moveLayer">Layer</label>
-        <select id="moveLayer" class="move-select"></select>
-      </div>
-      <div>
-        <label class="move-label" for="movePos">Position</label>
-        <select id="movePos" class="move-select">
-          <option value="Front Row">Front Row</option>
-          <option value="Back Row">Back Row</option>
-          <option value="Left">Left</option>
-          <option value="Center">Center</option>
-          <option value="Right">Right</option>
-          <option value="Flexible">Flexible</option>
-        </select>
-      </div>
-    </div>
-    <div class="move-row-2">
-      <div>
-        <label class="move-label" for="moveQty">Qty to Move</label>
-        <input id="moveQty" class="move-qty-input" type="number" min="1" value="1">
-      </div>
-      <div style="display:flex;align-items:flex-end;">
-        <button id="btnMove" class="btn-move" style="height:42px;">Move</button>
-      </div>
-    </div>
-  </div>
-  <button class="btn-danger" id="btnDelete">Remove this entry</button>
-  <div class="reset-note">Each layer = Back Row (8) + Front Row (8). Empty slots show as dashed tiles. Changes save automatically.</div>
+ <div class="sheet-handle"></div>
+ <div class="sheet-title" id="sheetTitle"></div>
+ <div class="sheet-sub" id="sheetSub"></div>
+ <div class="sheet-grid" id="sheetStats"></div>
+ <div class="qty-controls">
+ <button class="qty-btn btn-pour" id="btnPour">− Pour</button>
+ <div class="qty-big" id="sheetQty">0</div>
+ <button class="qty-btn btn-restock" id="btnRestock">+ Restock</button>
+ </div>
+ <div class="move-box">
+ <div class="move-title">⇄ Move Some or All Bottles</div>
+ <div class="move-row">
+ <label class="move-label" for="moveTarget">Destination Shelf / Rack</label>
+ <select id="moveTarget" class="move-select"></select>
+ </div>
+ <div class="move-row-2">
+ <div>
+ <label class="move-label" for="moveLayer">Layer</label>
+ <select id="moveLayer" class="move-select"></select>
+ </div>
+ <div>
+ <label class="move-label" for="movePos">Position</label>
+ <select id="movePos" class="move-select">
+ <option value="Front Row">Front Row</option>
+ <option value="Back Row">Back Row</option>
+ <option value="Left">Left</option>
+ <option value="Center">Center</option>
+ <option value="Right">Right</option>
+ <option value="Flexible">Flexible</option>
+ </select>
+ </div>
+ </div>
+ <div class="move-row-2">
+ <div>
+ <label class="move-label" for="moveQty">Qty to Move</label>
+ <input id="moveQty" class="move-qty-input" type="number" min="1" value="1">
+ </div>
+ <div style="display:flex;align-items:flex-end;">
+ <button id="btnMove" class="btn-move" style="height:42px;">Move</button>
+ </div>
+ </div>
+ </div>
+ <button class="btn-danger" id="btnDelete">Remove this entry</button>
+ <div class="reset-note">Layers with bottles only. Each row packs left→right, then empty slots to fill 8. Changes save automatically.</div>
 </div>
 
 <div id="addSheet">
-  <div class="sheet-handle"></div>
-  <div class="sheet-title">Add Bottle / Lot</div>
-  <div class="sheet-sub">Creates a new inventory entry</div>
-  <div class="add-box">
-    <div class="form-row">
-      <label class="move-label">Producer</label>
-      <input class="form-input" id="addProducer" placeholder="e.g. Covenant">
-    </div>
-    <div class="form-row">
-      <label class="move-label">Wine name</label>
-      <input class="form-input" id="addWine" placeholder="e.g. RED C">
-    </div>
-    <div class="move-row-2">
-      <div>
-        <label class="move-label">Vintage</label>
-        <input class="form-input" id="addVintage" placeholder="2023 or NV">
-      </div>
-      <div>
-        <label class="move-label">Qty</label>
-        <input class="form-input" id="addQty" type="number" min="1" value="1">
-      </div>
-    </div>
-    <div class="move-row-2">
-      <div>
-        <label class="move-label">Type</label>
-        <select class="move-select" id="addType">
-          <option>Red</option><option>White</option><option>Rosé</option><option>Sparkling</option><option>Fortified</option>
-        </select>
-      </div>
-      <div>
-        <label class="move-label">Mevushal</label>
-        <select class="move-select" id="addMevushal">
-          <option>Non-Mevushal</option><option>Mevushal</option><option>Unknown / Verify</option>
-        </select>
-      </div>
-    </div>
-    <div class="form-row">
-      <label class="move-label">Destination</label>
-      <select class="move-select" id="addTarget"></select>
-    </div>
-    <div class="move-row-2">
-      <div>
-        <label class="move-label">Layer</label>
-        <select class="move-select" id="addLayer"></select>
-      </div>
-      <div>
-        <label class="move-label">Position</label>
-        <select class="move-select" id="addPos">
-          <option>Front Row</option><option>Back Row</option><option>Left</option><option>Center</option><option>Right</option><option>Flexible</option>
-        </select>
-      </div>
-    </div>
-    <div class="form-row">
-      <label class="move-label">Size / Window (optional)</label>
-      <input class="form-input" id="addMeta" placeholder="750 ml · 2025–2030">
-    </div>
-    <button class="btn-add" id="btnAddConfirm">Add to Cellar</button>
-  </div>
+ <div class="sheet-handle"></div>
+ <div class="sheet-title">Add Bottle / Lot</div>
+ <div class="sheet-sub">Creates a new inventory entry</div>
+ <div class="add-box">
+ <div class="form-row">
+ <label class="move-label">Producer</label>
+ <input class="form-input" id="addProducer" placeholder="e.g. Covenant">
+ </div>
+ <div class="form-row">
+ <label class="move-label">Wine name</label>
+ <input class="form-input" id="addWine" placeholder="e.g. RED C">
+ </div>
+ <div class="move-row-2">
+ <div>
+ <label class="move-label">Vintage</label>
+ <input class="form-input" id="addVintage" placeholder="2023 or NV">
+ </div>
+ <div>
+ <label class="move-label">Qty</label>
+ <input class="form-input" id="addQty" type="number" min="1" value="1">
+ </div>
+ </div>
+ <div class="move-row-2">
+ <div>
+ <label class="move-label">Type</label>
+ <select class="move-select" id="addType">
+ <option>Red</option><option>White</option><option>Rosé</option><option>Sparkling</option><option>Fortified</option>
+ </select>
+ </div>
+ <div>
+ <label class="move-label">Mevushal</label>
+ <select class="move-select" id="addMevushal">
+ <option>Non-Mevushal</option><option>Mevushal</option><option>Unknown / Verify</option>
+ </select>
+ </div>
+ </div>
+ <div class="form-row">
+ <label class="move-label">Destination</label>
+ <select class="move-select" id="addTarget"></select>
+ </div>
+ <div class="move-row-2">
+ <div>
+ <label class="move-label">Layer</label>
+ <select class="move-select" id="addLayer"></select>
+ </div>
+ <div>
+ <label class="move-label">Position</label>
+ <select class="move-select" id="addPos">
+ <option>Front Row</option><option>Back Row</option><option>Left</option><option>Center</option><option>Right</option><option>Flexible</option>
+ </select>
+ </div>
+ </div>
+ <div class="form-row">
+ <label class="move-label">Size / Window (optional)</label>
+ <input class="form-input" id="addMeta" placeholder="750 ml · 2025–2030">
+ </div>
+ <button class="btn-add" id="btnAddConfirm">Add to Cellar</button>
+ </div>
 </div>
 
 <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
@@ -480,51 +480,50 @@ const LAST_EXPORT_KEY = "kosher_cellar_last_export_ts";
 const MAX_SLOTS_PER_ROW = 8;
 
 const MOVE_DESTINATIONS = [
-  { unit: "Vinotemp", shelf: "Shelf 1", zone: "Upper Zone (40–56°F) — Whites / Sparkling", hold: false },
-  { unit: "Vinotemp", shelf: "Shelf 2", zone: "Upper Zone (40–56°F) — Rosé / Whites / Odd Sizes", hold: false },
-  { unit: "Vinotemp", shelf: "Shelf 3", zone: "Upper Zone (40–56°F) — Buffer / Overflow", hold: false },
-  { unit: "Vinotemp", shelf: "Shelf 4", zone: "Upper Zone (40–56°F) — Buffer / Overflow", hold: false },
-  { unit: "Vinotemp", shelf: "Shelf 5", zone: "Lower Zone (54–65°F) — Core Reds", hold: false },
-  { unit: "Vinotemp", shelf: "Shelf 6", zone: "Lower Zone (54–65°F) — Reds & Reserves", hold: false },
-  { unit: "Vinotemp", shelf: "Shelf 7", zone: "Lower Zone (54–65°F) — Deep Hold & Collector Singles", hold: true },
-  { unit: "U-Line", shelf: "Rack 1", zone: "Ready to Drink", hold: false },
-  { unit: "U-Line", shelf: "Rack 2", zone: "Ready to Drink", hold: false },
-  { unit: "U-Line", shelf: "Rack 3", zone: "Ready to Drink", hold: false },
-  { unit: "U-Line", shelf: "Rack 4", zone: "Ready to Drink", hold: false },
-  { unit: "U-Line", shelf: "Rack 5", zone: "Ready to Drink", hold: false },
-  { unit: "U-Line", shelf: "Rack 6", zone: "Ready to Drink", hold: false },
-  { unit: "U-Line", shelf: "Rack 7", zone: "Ready to Drink", hold: false },
-  { unit: "Garage", shelf: "Shipper Box 1", zone: "Spring Rotation", hold: false }
+ { unit: "Vinotemp", shelf: "Shelf 1", zone: "Upper Zone (40–56°F) — Whites / Sparkling", hold: false },
+ { unit: "Vinotemp", shelf: "Shelf 2", zone: "Upper Zone (40–56°F) — Rosé / Whites / Odd Sizes", hold: false },
+ { unit: "Vinotemp", shelf: "Shelf 3", zone: "Upper Zone (40–56°F) — Buffer / Overflow", hold: false },
+ { unit: "Vinotemp", shelf: "Shelf 4", zone: "Upper Zone (40–56°F) — Buffer / Overflow", hold: false },
+ { unit: "Vinotemp", shelf: "Shelf 5", zone: "Lower Zone (54–65°F) — Core Reds", hold: false },
+ { unit: "Vinotemp", shelf: "Shelf 6", zone: "Lower Zone (54–65°F) — Reds & Reserves", hold: false },
+ { unit: "Vinotemp", shelf: "Shelf 7", zone: "Lower Zone (54–65°F) — Deep Hold & Collector Singles", hold: true },
+ { unit: "U-Line", shelf: "Rack 1", zone: "Ready to Drink", hold: false },
+ { unit: "U-Line", shelf: "Rack 2", zone: "Ready to Drink", hold: false },
+ { unit: "U-Line", shelf: "Rack 3", zone: "Ready to Drink", hold: false },
+ { unit: "U-Line", shelf: "Rack 4", zone: "Ready to Drink", hold: false },
+ { unit: "U-Line", shelf: "Rack 5", zone: "Ready to Drink", hold: false },
+ { unit: "U-Line", shelf: "Rack 6", zone: "Ready to Drink", hold: false },
+ { unit: "U-Line", shelf: "Rack 7", zone: "Ready to Drink", hold: false },
+ { unit: "Garage", shelf: "Shipper Box 1", zone: "Spring Rotation", hold: false }
 ];
 
 const DEFAULT_LAYERS = {
-  "Vinotemp|Shelf 1": ["Layer 1 — Base", "Layer 2 — Middle", "Layer 3 — Top"],
-  "Vinotemp|Shelf 2": ["Layer 1 — Base", "Layer 2 — Middle", "Layer 3 — Top"],
-  "Vinotemp|Shelf 3": ["Layer 1 — Base", "Layer 2 — Middle", "Layer 3 — Top"],
-  "Vinotemp|Shelf 4": ["Layer 1 — Base", "Layer 2 — Middle", "Layer 3 — Top"],
-  "Vinotemp|Shelf 5": ["Layer 1 — Base", "Layer 2 — Top"],
-  "Vinotemp|Shelf 6": ["Layer 1 — Base", "Layer 2 — Reserve Stack"],
-  "Vinotemp|Shelf 7": [
-    "Layer 1 — Base (Deep Hold)",
-    "Layer 2 — Middle (Deep Hold)",
-    "Layer 3 — Deep Hold (Bordeaux)",
-    "Layer 4 — Top (Accessible Collector Singles)"
-  ],
-  "U-Line|Rack 1": ["Layer 1 — Base"],
-  "U-Line|Rack 2": ["Layer 1 — Base"],
-  "U-Line|Rack 3": ["Layer 1 — Base"],
-  "U-Line|Rack 4": ["Layer 1 — Base"],
-  "U-Line|Rack 5": ["Layer 1 — Base"],
-  "U-Line|Rack 6": ["Layer 1 — Base"],
-  "U-Line|Rack 7": ["Layer 1 — Base"],
-  "Garage|Shipper Box 1": ["Slots 1–6", "Slots 7–10", "Slots 11–14"]
+ "Vinotemp|Shelf 1": ["Layer 1 — Base", "Layer 2 — Middle", "Layer 3 — Top"],
+ "Vinotemp|Shelf 2": ["Layer 1 — Base", "Layer 2 — Middle", "Layer 3 — Top"],
+ "Vinotemp|Shelf 3": ["Layer 1 — Base", "Layer 2 — Middle", "Layer 3 — Top"],
+ "Vinotemp|Shelf 4": ["Layer 1 — Base", "Layer 2 — Middle", "Layer 3 — Top"],
+ "Vinotemp|Shelf 5": ["Layer 1 — Base", "Layer 2 — Top"],
+ "Vinotemp|Shelf 6": ["Layer 1 — Base", "Layer 2 — Reserve Stack"],
+ "Vinotemp|Shelf 7": [
+ "Layer 1 — Base (Deep Hold)",
+ "Layer 2 — Middle (Deep Hold)",
+ "Layer 3 — Deep Hold (Bordeaux)",
+ "Layer 4 — Top (Accessible Collector Singles)"
+ ],
+ "U-Line|Rack 1": ["Layer 1 — Base"],
+ "U-Line|Rack 2": ["Layer 1 — Base"],
+ "U-Line|Rack 3": ["Layer 1 — Base"],
+ "U-Line|Rack 4": ["Layer 1 — Base"],
+ "U-Line|Rack 5": ["Layer 1 — Base"],
+ "U-Line|Rack 6": ["Layer 1 — Base"],
+ "U-Line|Rack 7": ["Layer 1 — Base"],
+ "Garage|Shipper Box 1": ["Slots 1–6", "Slots 7–10", "Slots 11–14"]
 };
 
-/* Fallback only when a device has no saved localStorage. Export CSV from old app first if needed. */
 const INITIAL_INVENTORY = [
-  { id: "v-s1-1", unit: "Vinotemp", zone: "Upper Zone (40–56°F) — Whites / Sparkling", shelf: "Shelf 1", layer: "Layer 1 — Base", pos: "Front Row", producer: "Covenant", wine: "Chardonnay Lavan", vintage: "2023", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2029", qty: 7 },
-  { id: "u-r1-1", unit: "U-Line", zone: "Ready to Drink", shelf: "Rack 1", layer: "Layer 1 — Base", pos: "Front Row", producer: "Covenant Wines", wine: "RED C", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "Now–2028", qty: 4 },
-  { id: "g-b1-1", unit: "Garage", zone: "Spring Rotation", shelf: "Shipper Box 1", layer: "Slots 1–6", pos: "Flexible", producer: "Covenant Wines", wine: "Mensch Roussanne", vintage: "2024", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "Now–2027", qty: 6 }
+ { id: "v-s1-1", unit: "Vinotemp", zone: "Upper Zone (40–56°F) — Whites / Sparkling", shelf: "Shelf 1", layer: "Layer 1 — Base", pos: "Front Row", producer: "Covenant", wine: "Chardonnay Lavan", vintage: "2023", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2029", qty: 7 },
+ { id: "u-r1-1", unit: "U-Line", zone: "Ready to Drink", shelf: "Rack 1", layer: "Layer 1 — Base", pos: "Front Row", producer: "Covenant Wines", wine: "RED C", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "Now–2028", qty: 4 },
+ { id: "g-b1-1", unit: "Garage", zone: "Spring Rotation", shelf: "Shipper Box 1", layer: "Slots 1–6", pos: "Flexible", producer: "Covenant Wines", wine: "Mensch Roussanne", vintage: "2024", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "Now–2027", qty: 6 }
 ];
 
 let inventory = [];
@@ -532,847 +531,840 @@ let activeTab = "vinotemp";
 let activeFilter = "All";
 let currentItemId = null;
 let draggedItemId = null;
-let expandMultiSlots = true; // default ON so you always see 8-slot rows
+let expandMultiSlots = true;
 let searchTimer = null;
 const openShelves = new Set(["Vinotemp-Shelf 1", "Vinotemp-Shelf 7", "Garage-Shipper Box 1"]);
 
 function uid() {
-  return "m-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 10000);
+ return "m-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 10000);
 }
 
 function normalizeItem(i) {
-  const copy = Object.assign({}, i);
-  copy.qty = Math.max(0, Number(copy.qty) || 0);
-  copy.pos = copy.pos || "Flexible";
-  copy.hold = !!copy.hold;
-  if (!copy.layer || /^(front row|back row|row)$/i.test(String(copy.layer).trim())) {
-    const defaults = DEFAULT_LAYERS[`${copy.unit}|${copy.shelf}`];
-    if (/back/i.test(copy.layer || "")) copy.pos = copy.pos === "Flexible" ? "Back Row" : copy.pos;
-    if (/front/i.test(copy.layer || "")) copy.pos = copy.pos === "Flexible" ? "Front Row" : copy.pos;
-    copy.layer = (defaults && defaults[0]) || "Layer 1 — Base";
-  }
-  if (!copy.zone) {
-    const dest = MOVE_DESTINATIONS.find(d => d.unit === copy.unit && d.shelf === copy.shelf);
-    copy.zone = dest ? dest.zone : copy.shelf;
-  }
-  return copy;
+ const copy = Object.assign({}, i);
+ copy.qty = Math.max(0, Number(copy.qty) || 0);
+ copy.pos = copy.pos || "Flexible";
+ copy.hold = !!copy.hold;
+ if (!copy.layer || /^(front row|back row|row)$/i.test(String(copy.layer).trim())) {
+ const defaults = DEFAULT_LAYERS[`${copy.unit}|${copy.shelf}`];
+ if (/back/i.test(copy.layer || "")) copy.pos = copy.pos === "Flexible" ? "Back Row" : copy.pos;
+ if (/front/i.test(copy.layer || "")) copy.pos = copy.pos === "Flexible" ? "Front Row" : copy.pos;
+ copy.layer = (defaults && defaults[0]) || "Layer 1 — Base";
+ }
+ if (!copy.zone) {
+ const dest = MOVE_DESTINATIONS.find(d => d.unit === copy.unit && d.shelf === copy.shelf);
+ copy.zone = dest ? dest.zone : copy.shelf;
+ }
+ return copy;
 }
 
 function normalizePositions(items) {
-  return (items || []).map(normalizeItem);
+ return (items || []).map(normalizeItem);
 }
 
 function loadInventory() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      const list = Array.isArray(parsed) ? parsed : (parsed.items || []);
-      if (list.length) return normalizePositions(list);
-    }
-  } catch (e) {
-    console.warn("Load failed", e);
-  }
-  return normalizePositions(JSON.parse(JSON.stringify(INITIAL_INVENTORY)));
+ try {
+ const raw = localStorage.getItem(STORAGE_KEY);
+ if (raw) {
+ const parsed = JSON.parse(raw);
+ const list = Array.isArray(parsed) ? parsed : (parsed.items || []);
+ if (list.length) return normalizePositions(list);
+ }
+ } catch (e) {
+ console.warn("Load failed", e);
+ }
+ return normalizePositions(JSON.parse(JSON.stringify(INITIAL_INVENTORY)));
 }
 
 function saveInventory() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(inventory));
-    localStorage.setItem(STORAGE_KEY + "_meta", JSON.stringify({ v: SCHEMA_VERSION, savedAt: Date.now(), count: inventory.length }));
-    document.getElementById("storageWarning").style.display = "none";
-    return true;
-  } catch (e) {
-    const el = document.getElementById("storageWarning");
-    el.style.display = "block";
-    el.textContent = "Could not save (storage full or blocked). Export a CSV now so you don’t lose changes.";
-    showToast("Save failed — export CSV as backup");
-    return false;
-  }
+ try {
+ localStorage.setItem(STORAGE_KEY, JSON.stringify(inventory));
+ localStorage.setItem(STORAGE_KEY + "_meta", JSON.stringify({ v: SCHEMA_VERSION, savedAt: Date.now(), count: inventory.length }));
+ document.getElementById("storageWarning").style.display = "none";
+ return true;
+ } catch (e) {
+ const el = document.getElementById("storageWarning");
+ el.style.display = "block";
+ el.textContent = "Could not save (storage full or blocked). Export a CSV now so you don’t lose changes.";
+ showToast("Save failed — export CSV as backup");
+ return false;
+ }
 }
 
 function sumQty(items) {
-  return items.reduce((acc, i) => acc + (Number(i.qty) || 0), 0);
+ return items.reduce((acc, i) => acc + (Number(i.qty) || 0), 0);
 }
 
 function typeClass(type) {
-  const t = (type || "").toLowerCase();
-  if (t.includes("white")) return "type-white";
-  if (t.includes("ros")) return "type-rose";
-  if (t.includes("spark")) return "type-sparkling";
-  if (t.includes("fort")) return "type-fortified";
-  return "type-red";
+ const t = (type || "").toLowerCase();
+ if (t.includes("white")) return "type-white";
+ if (t.includes("ros")) return "type-rose";
+ if (t.includes("spark")) return "type-sparkling";
+ if (t.includes("fort")) return "type-fortified";
+ return "type-red";
 }
 
 function getSearchQuery() {
-  return (document.getElementById("globalSearch").value || "").trim().toLowerCase();
+ return (document.getElementById("globalSearch").value || "").trim().toLowerCase();
 }
 
 function matchesQuery(item, q) {
-  if (!q) return false;
-  return [item.producer, item.wine, item.vintage, item.shelf, item.zone, item.type, item.mevushal, item.unit]
-    .join(" ").toLowerCase().includes(q);
+ if (!q) return false;
+ return [item.producer, item.wine, item.vintage, item.shelf, item.zone, item.type, item.mevushal, item.unit]
+ .join(" ").toLowerCase().includes(q);
 }
 
 function posRank(pos) {
-  const p = (pos || "").toLowerCase();
-  if (p.includes("far left") || p.includes("left")) return 1;
-  if (p.includes("center") || p.includes("middle")) return 2;
-  if (p.includes("far right") || p.includes("right")) return 3;
-  if (p.includes("front")) return 4;
-  if (p.includes("back")) return 5;
-  const m = p.match(/(\d+)/);
-  if (m) return 10 + parseInt(m[1], 10);
-  return 99;
+ const p = (pos || "").toLowerCase();
+ if (p.includes("far left") || p.includes("left")) return 1;
+ if (p.includes("center") || p.includes("middle")) return 2;
+ if (p.includes("far right") || p.includes("right")) return 3;
+ if (p.includes("front")) return 4;
+ if (p.includes("back")) return 5;
+ const m = p.match(/(\d+)/);
+ if (m) return 10 + parseInt(m[1], 10);
+ return 99;
 }
 
 function getLayersForDestination(unit, shelf) {
-  const key = `${unit}|${shelf}`;
-  const base = DEFAULT_LAYERS[key] || ["Layer 1 — Base"];
-  const set = new Set(base);
-  inventory.forEach(i => {
-    if (i.unit === unit && i.shelf === shelf && i.layer) set.add(i.layer);
-  });
-  return Array.from(set);
+ const key = `${unit }|${shelf}`;
+ const base = DEFAULT_LAYERS[key] || ["Layer 1 — Base"];
+ const set = new Set(base);
+ inventory.forEach(i => {
+ if (i.unit === unit && i.shelf === shelf && i.layer) set.add(i.layer);
+ });
+ return Array.from(set);
 }
 
 function populateMoveLayers(selectEl, destUnit, destShelf, preferredLayer) {
-  const layers = getLayersForDestination(destUnit, destShelf);
-  selectEl.innerHTML = layers.map(l => `<option value="${escapeAttr(l)}">${escapeHtml(l)}</option>`).join("");
-  if (preferredLayer && layers.includes(preferredLayer)) selectEl.value = preferredLayer;
-  else if (layers.length) selectEl.value = layers[0];
+ const layers = getLayersForDestination(destUnit, destShelf);
+ selectEl.innerHTML = layers.map(l => `<option value="${escapeAttr(l)}">${escapeHtml(l)}</option>`).join("");
+ if (preferredLayer && layers.includes(preferredLayer)) selectEl.value = preferredLayer;
+ else if (layers.length) selectEl.value = layers[0];
 }
 
 function escapeHtml(s) {
-  return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+ return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 }
 function escapeAttr(s) {
-  return escapeHtml(s).replace(/'/g, "&#39;");
+ return escapeHtml(s).replace(/'/g, "&#39;");
 }
 
 let toastTimer = null;
 function showToast(msg) {
-  const el = document.getElementById("toastBanner");
-  el.textContent = msg;
-  el.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+ const el = document.getElementById("toastBanner");
+ el.textContent = msg;
+ el.classList.add("show");
+ clearTimeout(toastTimer);
+ toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
 }
 
 function moveBottles(itemId, destUnit, destShelf, destLayer, destPos, moveAmount) {
-  const item = inventory.find(i => i.id === itemId);
-  if (!item) return false;
-  const qtyToMove = Math.min(Math.max(1, parseInt(moveAmount, 10) || 1), item.qty);
-  if (qtyToMove <= 0) return false;
+ const item = inventory.find(i => i.id === itemId);
+ if (!item) return false;
+ const qtyToMove = Math.min(Math.max(1, parseInt(moveAmount, 10) || 1), item.qty);
+ if (qtyToMove <= 0) return false;
 
-  const destMeta = MOVE_DESTINATIONS.find(d => d.unit === destUnit && d.shelf === destShelf) || {
-    unit: destUnit, shelf: destShelf, zone: destShelf, hold: false
-  };
-  const finalLayer = destLayer || getLayersForDestination(destMeta.unit, destMeta.shelf)[0] || "Layer 1 — Base";
-  const finalPos = destPos || "Front Row";
+ const destMeta = MOVE_DESTINATIONS.find(d => d.unit === destUnit && d.shelf === destShelf) || {
+ unit: destUnit, shelf: destShelf, zone: destShelf, hold: false
+ };
+ const finalLayer = destLayer || getLayersForDestination(destMeta.unit, destMeta.shelf)[0] || "Layer 1 — Base";
+ const finalPos = destPos || "Front Row";
 
-  if (item.unit === destMeta.unit && item.shelf === destMeta.shelf && item.layer === finalLayer && item.pos === finalPos) {
-    showToast("Already in that exact location");
-    return false;
-  }
+ if (item.unit === destMeta.unit && item.shelf === destMeta.shelf && item.layer === finalLayer && item.pos === finalPos) {
+ showToast("Already in that exact location");
+ return false;
+ }
 
-  const existing = inventory.find(i =>
-    i.id !== item.id &&
-    i.unit === destMeta.unit && i.shelf === destMeta.shelf &&
-    i.layer === finalLayer && i.pos === finalPos &&
-    i.producer === item.producer && i.wine === item.wine &&
-    i.vintage === item.vintage && i.size === item.size
-  );
+ const existing = inventory.find(i =>
+ i.id !== item.id &&
+ i.unit === destMeta.unit && i.shelf === destMeta.shelf &&
+ i.layer === finalLayer && i.pos === finalPos &&
+ i.producer === item.producer && i.wine === item.wine &&
+ i.vintage === item.vintage && i.size === item.size
+ );
 
-  if (existing) {
-    existing.qty += qtyToMove;
-  } else {
-    inventory.push(normalizeItem({
-      id: uid(),
-      unit: destMeta.unit,
-      zone: destMeta.zone,
-      shelf: destMeta.shelf,
-      layer: finalLayer,
-      pos: finalPos,
-      producer: item.producer,
-      wine: item.wine,
-      vintage: item.vintage,
-      type: item.type,
-      size: item.size,
-      mevushal: item.mevushal,
-      window: item.window,
-      qty: qtyToMove,
-      hold: !!item.hold || !!destMeta.hold
-    }));
-  }
+ if (existing) {
+ existing.qty += qtyToMove;
+ } else {
+ inventory.push(normalizeItem({
+ id: uid(),
+ unit: destMeta.unit,
+ zone: destMeta.zone,
+ shelf: destMeta.shelf,
+ layer: finalLayer,
+ pos: finalPos,
+ producer: item.producer,
+ wine: item.wine,
+ vintage: item.vintage,
+ type: item.type,
+ size: item.size,
+ mevushal: item.mevushal,
+ window: item.window,
+ qty: qtyToMove,
+ hold: !!item.hold || !!destMeta.hold
+ }));
+ }
 
-  item.qty -= qtyToMove;
-  if (item.qty <= 0) inventory = inventory.filter(i => i.id !== itemId);
+ item.qty -= qtyToMove;
+ if (item.qty <= 0) inventory = inventory.filter(i => i.id !== itemId);
 
-  openShelves.add(`${destMeta.unit}-${destMeta.shelf}`);
-  saveInventory();
-  renderAll();
-  showToast(`Moved ${qtyToMove}× ${item.vintage} ${item.producer}`);
-  return true;
+ openShelves.add(`${destMeta.unit}-${destMeta.shelf}`);
+ saveInventory();
+ renderAll();
+ showToast(`Moved ${qtyToMove}× ${item.vintage} ${item.producer}`);
+ return true;
 }
 
 function renderHeaderTotal() {
-  document.getElementById("headerTotal").textContent = `${sumQty(inventory)} bottles`;
+ document.getElementById("headerTotal").textContent = `${sumQty(inventory)} bottles`;
 }
 
 function renderJumpChips() {
-  const q = getSearchQuery();
-  const chips = document.getElementById("jumpChips");
-  document.getElementById("clearSearch").style.display = q ? "block" : "none";
-  if (!q) { chips.innerHTML = ""; return; }
-  const matches = inventory.filter(i => matchesQuery(i, q) && i.qty > 0);
-  if (!matches.length) {
-    chips.innerHTML = `<span class="jump-chip" style="border-color:var(--border);color:var(--muted);">No matches</span>`;
-    return;
-  }
-  chips.innerHTML = matches.slice(0, 12).map(m =>
-    `<button class="jump-chip" data-jump="${escapeAttr(m.id)}">${escapeHtml(m.unit === "Vinotemp" ? m.shelf : m.unit + " " + m.shelf)} · ${escapeHtml((m.wine || "").slice(0, 18))}</button>`
-  ).join("");
-  chips.querySelectorAll("[data-jump]").forEach(btn => {
-    btn.addEventListener("click", () => jumpToItem(btn.getAttribute("data-jump")));
-  });
+ const q = getSearchQuery();
+ const chips = document.getElementById("jumpChips");
+ document.getElementById("clearSearch").style.display = q ? "block" : "none";
+ if (!q) { chips.innerHTML = ""; return; }
+ const matches = inventory.filter(i => matchesQuery(i, q) && i.qty > 0);
+ if (!matches.length) {
+ chips.innerHTML = `<span class="jump-chip" style="border-color:var(--border);color:var(--muted);">No matches</span>`;
+ return;
+ }
+ chips.innerHTML = matches.slice(0, 12).map(m =>
+ `<button class="jump-chip" data-jump="${escapeAttr(m.id)}">${escapeHtml(m.unit === "Vinotemp" ? m.shelf : m.unit + " " + m.shelf)} · ${escapeHtml((m.wine || "").slice(0, 18))}</button>`
+ ).join("");
+ chips.querySelectorAll("[data-jump]").forEach(btn => {
+ btn.addEventListener("click", () => jumpToItem(btn.getAttribute("data-jump")));
+ });
 }
 
 function jumpToItem(id) {
-  const item = inventory.find(i => i.id === id);
-  if (!item) return;
-  const targetTab = item.unit === "Vinotemp" ? "vinotemp" : (item.unit === "U-Line" ? "uline" : "garage");
-  switchTab(targetTab);
-  openShelves.add(`${item.unit}-${item.shelf}`);
-  renderActiveView();
-  setTimeout(() => {
-    const card = document.querySelector(`[data-shelf-key="${item.unit}-${item.shelf}"]`);
-    if (card) card.classList.add("open");
-    const tile = document.querySelector(`[data-item-id="${id}"]`);
-    if (tile) tile.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, 50);
+ const item = inventory.find(i => i.id === id);
+ if (!item) return;
+ const targetTab = item.unit === "Vinotemp" ? "vinotemp" : (item.unit === "U-Line" ? "uline" : "garage");
+ switchTab(targetTab);
+ openShelves.add(`${item.unit}-${item.shelf}`);
+ renderActiveView();
+ setTimeout(() => {
+ const card = document.querySelector(`[data-shelf-key="${item.unit}-${item.shelf}"]`);
+ if (card) card.classList.add("open");
+ const tile = document.querySelector(`[data-item-id="${id}"]`);
+ if (tile) tile.scrollIntoView({ behavior: "smooth", block: "center" });
+ }, 50);
 }
 
 function tileHtml(item, q, single, bottleNum, totalInLot) {
-  const glow = matchesQuery(item, q) ? "match-glow" : "";
-  const hold = item.hold ? "hold-tile" : "";
-  const singleCls = single ? "single-bottle-tile" : "";
-  const qtyLabel = single ? "1×" : `${item.qty}×`;
-  const posLabel = single ? `#${bottleNum}${totalInLot > 1 ? "/" + totalInLot : ""}` : (item.pos || "");
-  return `
-    <div class="slot-tile ${typeClass(item.type)} ${hold} ${glow} ${singleCls}"
-         draggable="true" data-item-id="${escapeAttr(item.id)}">
-      <div class="tile-top">
-        <span class="tile-qty">${qtyLabel}</span>
-        <span class="tile-pos">${escapeHtml(posLabel)}</span>
-      </div>
-      <div class="tile-name">${escapeHtml(item.vintage)} ${escapeHtml(item.producer)}</div>
-      <div class="tile-meta">${escapeHtml(item.wine)}</div>
-    </div>`;
+ const glow = matchesQuery(item, q) ? "match-glow" : "";
+ const hold = item.hold ? "hold-tile" : "";
+ const singleCls = single ? "single-bottle-tile" : "";
+ const qtyLabel = single ? "1×" : `${item.qty}×`;
+ const posLabel = single ? `#${bottleNum}${totalInLot > 1 ? "/" + totalInLot : ""}` : (item.pos || "");
+ return `
+ <div class="slot-tile ${typeClass(item.type)} ${hold} ${glow} ${singleCls}"
+ draggable="true" data-item-id="${escapeAttr(item.id)}">
+ <div class="tile-top">
+ <span class="tile-qty">${qtyLabel}</span>
+ <span class="tile-pos">${escapeHtml(posLabel)}</span>
+ </div>
+ <div class="tile-name">${escapeHtml(item.vintage)} ${escapeHtml(item.producer)}</div>
+ <div class="tile-meta">${escapeHtml(item.wine)}</div>
+ </div>`;
 }
 
 function emptySlotHtml(slotIndex) {
-  return `<div class="slot-tile slot-empty single-bottle-tile" title="Empty slot ${slotIndex + 1}">
-    <div class="tile-top"><span class="tile-qty">·</span><span class="tile-pos">#${slotIndex + 1}</span></div>
-    <div class="tile-name empty-label">Empty</div>
-    <div class="tile-meta">slot ${slotIndex + 1}</div>
-  </div>`;
+ return `<div class="slot-tile slot-empty single-bottle-tile" title="Empty slot ${slotIndex + 1}">
+ <div class="tile-top"><span class="tile-qty">·</span><span class="tile-pos">#${slotIndex + 1}</span></div>
+ <div class="tile-name empty-label">Empty</div>
+ <div class="tile-meta">slot ${slotIndex + 1}</div>
+ </div>`;
 }
 
 function padTo8(arr) {
-  const out = arr.slice(0, MAX_SLOTS_PER_ROW);
-  while (out.length < MAX_SLOTS_PER_ROW) out.push(null);
-  return out;
+ const out = arr.slice(0, MAX_SLOTS_PER_ROW);
+ while (out.length < MAX_SLOTS_PER_ROW) out.push(null);
+ return out;
 }
 
 function renderShelfCard(unit, shelfName, subtitle, items, isHold = false, defaultOpen = false) {
-  const q = getSearchQuery();
-  const shelfKey = `${unit}-${shelfName}`;
-  const hasMatch = q && items.some(i => matchesQuery(i, q));
-  const isOpen = openShelves.has(shelfKey) || (defaultOpen && items.length > 0) || !!hasMatch;
-  const count = sumQty(items);
+ const q = getSearchQuery();
+ const shelfKey = `${unit}-${shelfName}`;
+ const hasMatch = q && items.some(i => matchesQuery(i, q));
+ const isOpen = openShelves.has(shelfKey) || (defaultOpen && items.length > 0) || !!hasMatch;
+ const count = sumQty(items);
 
-  const orderedLayerNames = getLayersForDestination(unit, shelfName);
-  const layers = {};
-  items.forEach(i => {
-    const k = i.layer || orderedLayerNames[0] || "Layer 1 — Base";
-    if (!layers[k]) layers[k] = [];
-    layers[k].push(i);
-  });
-  // Always show default layers for this shelf so empty layers still appear when expanded
-  const orderedEntries = [];
-  if (expandMultiSlots) {
-    orderedLayerNames.forEach(name => {
-      orderedEntries.push([name, layers[name] || []]);
-    });
-    Object.entries(layers).forEach(([name, layerItems]) => {
-      if (!orderedLayerNames.includes(name)) orderedEntries.push([name, layerItems]);
-    });
-  } else {
-    orderedLayerNames.forEach(name => {
-      if (layers[name] && layers[name].length) orderedEntries.push([name, layers[name]]);
-    });
-    Object.entries(layers).forEach(([name, layerItems]) => {
-      if (!orderedLayerNames.includes(name) && layerItems.length) orderedEntries.push([name, layerItems]);
-    });
-  }
-  orderedEntries.reverse();
+ const orderedLayerNames = getLayersForDestination(unit, shelfName);
+ const layers = {};
+ items.forEach(i => {
+ const k = i.layer || orderedLayerNames[0] || "Layer 1 — Base";
+ if (!layers[k]) layers[k] = [];
+ layers[k].push(i);
+ });
 
-  let layersHtml = "";
-  if (!expandMultiSlots && !items.length) {
-    layersHtml = `<div style="color:var(--muted);font-size:0.78rem;padding:12px 0;text-align:center;">Empty shelf — move wines here.</div>`;
-  } else if (!expandMultiSlots) {
-    layersHtml = orderedEntries.map(([layerName, layerItems]) => {
-      const sortedItems = [...layerItems].sort((a, b) => posRank(a.pos) - posRank(b.pos));
-      return `
-        <div class="layer-label"><span>${escapeHtml(layerName)}</span><span>${sumQty(sortedItems)} btl</span></div>
-        <div class="slot-grid">${sortedItems.map(item => tileHtml(item, q, false)).join("")}</div>`;
-    }).join("");
-  } else {
-    // Per-bottle: always Back Row 8 + Front Row 8
-    layersHtml = orderedEntries.map(([layerName, layerItems]) => {
-      const sortedItems = [...layerItems].sort((a, b) => posRank(a.pos) - posRank(b.pos));
-      const expanded = [];
-      sortedItems.forEach(item => {
-        const qCount = Math.max(1, Number(item.qty) || 1);
-        for (let n = 1; n <= qCount; n++) expanded.push({ item, bottleNum: n, totalInLot: qCount });
-      });
+ // Only layers that actually have bottles — no empty middle layer under a full top
+ const orderedEntries = [];
+ orderedLayerNames.forEach(name => {
+ if (layers[name] && layers[name].length) orderedEntries.push([name, layers[name]]);
+ });
+ Object.entries(layers).forEach(([name, layerItems]) => {
+ if (!orderedLayerNames.includes(name) && layerItems.length) orderedEntries.push([name, layerItems]);
+ });
+ orderedEntries.reverse(); // top / higher layers first visually
 
-      const backItems = [];
-      const frontItems = [];
-      expanded.forEach((entry, idx) => {
-        const p = (entry.item.pos || "").toLowerCase();
-        if (p.includes("back")) backItems.push(entry);
-        else if (p.includes("front")) frontItems.push(entry);
-        else if (idx < MAX_SLOTS_PER_ROW) backItems.push(entry);
-        else frontItems.push(entry);
-      });
+ let layersHtml = "";
+ if (!items.length) {
+ layersHtml = `<div style="color:var(--muted);font-size:0.78rem;padding:12px 0;text-align:center;">Empty shelf — move wines here.</div>`;
+ } else if (!expandMultiSlots) {
+ layersHtml = orderedEntries.map(([layerName, layerItems]) => {
+ const sortedItems = [...layerItems].sort((a, b) => posRank(a.pos) - posRank(b.pos));
+ return `
+ <div class="layer-label"><span>${escapeHtml(layerName)}</span><span>${sumQty(sortedItems)} btl</span></div>
+ <div class="slot-grid">${sortedItems.map(item => tileHtml(item, q, false)).join("")}</div>`;
+ }).join("");
+ } else {
+ layersHtml = orderedEntries.map(([layerName, layerItems]) => {
+ const sortedItems = [...layerItems].sort((a, b) => posRank(a.pos) - posRank(b.pos));
+ const expanded = [];
+ sortedItems.forEach(item => {
+ const qCount = Math.max(1, Number(item.qty) || 1);
+ for (let n = 1; n <= qCount; n++) expanded.push({ item, bottleNum: n, totalInLot: qCount });
+ });
 
-      const overflow = [];
-      const backFill = backItems.slice(0, MAX_SLOTS_PER_ROW);
-      if (backItems.length > MAX_SLOTS_PER_ROW) overflow.push(...backItems.slice(MAX_SLOTS_PER_ROW));
-      const frontFill = frontItems.slice(0, MAX_SLOTS_PER_ROW);
-      if (frontItems.length > MAX_SLOTS_PER_ROW) overflow.push(...frontItems.slice(MAX_SLOTS_PER_ROW));
+ // Pack contiguously: front/back from pos, else fill back then front
+ const backItems = [];
+ const frontItems = [];
+ expanded.forEach((entry, idx) => {
+ const p = (entry.item.pos || "").toLowerCase();
+ if (p.includes("back")) backItems.push(entry);
+ else if (p.includes("front")) frontItems.push(entry);
+ else if (backItems.length < MAX_SLOTS_PER_ROW) backItems.push(entry);
+ else frontItems.push(entry);
+ });
 
-      const backRow = padTo8(backFill);
-      const frontRow = padTo8(frontFill);
+ const overflow = [];
+ const backFill = backItems.slice(0, MAX_SLOTS_PER_ROW);
+ if (backItems.length > MAX_SLOTS_PER_ROW) overflow.push(...backItems.slice(MAX_SLOTS_PER_ROW));
+ const frontFill = frontItems.slice(0, MAX_SLOTS_PER_ROW);
+ if (frontItems.length > MAX_SLOTS_PER_ROW) overflow.push(...frontItems.slice(MAX_SLOTS_PER_ROW));
 
-      const cell = (entry, i) => entry ? tileHtml(entry.item, q, true, entry.bottleNum, entry.totalInLot) : emptySlotHtml(i);
+ // Empty tiles only at the end of each row (capacity), never holes in the middle
+ const backRow = padTo8(backFill);
+ const frontRow = padTo8(frontFill);
+ const cell = (entry, i) => entry ? tileHtml(entry.item, q, true, entry.bottleNum, entry.totalInLot) : emptySlotHtml(i);
 
-      return `
-        <div class="layer-label">
-          <span>${escapeHtml(layerName)}</span>
-          <span>${expanded.length} btl · 2×8 slots</span>
-        </div>
-        <div class="row-label"><span>Back Row</span><span>${backFill.length} / 8</span></div>
-        <div class="slot-grid expanded-bottles">${backRow.map((e, i) => cell(e, i)).join("")}</div>
-        <div class="row-label"><span>Front Row</span><span>${frontFill.length} / 8</span></div>
-        <div class="slot-grid expanded-bottles">${frontRow.map((e, i) => cell(e, i)).join("")}</div>
-        ${overflow.length ? `<div class="row-overflow-note">⚠ ${overflow.length} bottle(s) exceed 16/layer — move some to another layer/row.</div>` : ""}
-      `;
-    }).join("");
-  }
+ // Show a row only if it has bottles OR we still want capacity empties on a used layer
+ // Both rows shown when layer has any bottles (trailing empties OK)
+ return `
+ <div class="layer-label">
+ <span>${escapeHtml(layerName)}</span>
+ <span>${expanded.length} btl · 2×8 slots</span>
+ </div>
+ <div class="row-label"><span>Back Row</span><span>${backFill.length} / 8</span></div>
+ <div class="slot-grid expanded-bottles">${backRow.map((e, i) => cell(e, i)).join("")}</div>
+ <div class="row-label"><span>Front Row</span><span>${frontFill.length} / 8</span></div>
+ <div class="slot-grid expanded-bottles">${frontRow.map((e, i) => cell(e, i)).join("")}</div>
+ ${overflow.length ? `<div class="row-overflow-note">⚠ ${overflow.length} bottle(s) exceed 16/layer — move some to another layer/row.</div>` : ""}
+ `;
+ }).join("");
+ }
 
-  return `
-    <div class="shelf-card ${isHold ? "hold-card" : ""} ${isOpen ? "open" : ""}"
-         data-shelf-key="${escapeAttr(shelfKey)}"
-         data-unit="${escapeAttr(unit)}" data-shelf="${escapeAttr(shelfName)}">
-      <button class="shelf-header" type="button">
-        <div>
-          <div class="shelf-title">${escapeHtml(shelfName)}</div>
-          <div class="shelf-sub">${escapeHtml(subtitle)}</div>
-        </div>
-        <div class="shelf-meta">
-          <span class="badge-count">${count} btl</span>
-          <span class="chevron">▾</span>
-        </div>
-      </button>
-      <div class="shelf-body">${layersHtml}</div>
-    </div>`;
+ return `
+ <div class="shelf-card ${isHold ? "hold-card" : ""} ${isOpen ? "open" : ""}"
+ data-shelf-key="${escapeAttr(shelfKey)}"
+ data-unit="${escapeAttr(unit)}" data-shelf="${escapeAttr(shelfName)}">
+ <button class="shelf-header" type="button">
+ <div>
+ <div class="shelf-title">${escapeHtml(shelfName)}</div>
+ <div class="shelf-sub">${escapeHtml(subtitle)}</div>
+ </div>
+ <div class="shelf-meta">
+ <span class="badge-count">${count} btl</span>
+ <span class="chevron">▾</span>
+ </div>
+ </button>
+ <div class="shelf-body">${layersHtml}</div>
+ </div>`;
 }
 
 function bindShelfEvents(container) {
-  container.querySelectorAll(".shelf-header").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const card = btn.parentElement;
-      const key = card.getAttribute("data-shelf-key");
-      const nowOpen = card.classList.toggle("open");
-      if (nowOpen) openShelves.add(key); else openShelves.delete(key);
-    });
-  });
-  container.querySelectorAll(".slot-tile:not(.slot-empty)").forEach(tile => {
-    const id = tile.getAttribute("data-item-id");
-    if (!id) return;
-    tile.addEventListener("click", () => openSheet(id));
-    tile.addEventListener("dragstart", e => {
-      draggedItemId = id;
-      tile.classList.add("dragging");
-      e.dataTransfer.setData("text/plain", id);
-      e.dataTransfer.effectAllowed = "move";
-    });
-    tile.addEventListener("dragend", () => {
-      tile.classList.remove("dragging");
-      document.querySelectorAll(".shelf-card.drag-over").forEach(el => el.classList.remove("drag-over"));
-      draggedItemId = null;
-    });
-  });
-  container.querySelectorAll(".shelf-card").forEach(card => {
-    card.addEventListener("dragover", e => {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "move";
-      card.classList.add("drag-over");
-    });
-    card.addEventListener("dragleave", () => card.classList.remove("drag-over"));
-    card.addEventListener("drop", e => {
-      e.preventDefault();
-      card.classList.remove("drag-over");
-      const id = draggedItemId || e.dataTransfer.getData("text/plain");
-      if (!id) return;
-      const item = inventory.find(i => i.id === id);
-      if (!item) return;
-      const unit = card.getAttribute("data-unit");
-      const shelf = card.getAttribute("data-shelf");
-      const defaultLayer = getLayersForDestination(unit, shelf)[0] || "Layer 1 — Base";
-      moveBottles(id, unit, shelf, defaultLayer, "Front Row", item.qty);
-    });
-  });
+ container.querySelectorAll(".shelf-header").forEach(btn => {
+ btn.addEventListener("click", () => {
+ const card = btn.parentElement;
+ const key = card.getAttribute("data-shelf-key");
+ const nowOpen = card.classList.toggle("open");
+ if (nowOpen) openShelves.add(key); else openShelves.delete(key);
+ });
+ });
+ container.querySelectorAll(".slot-tile:not(.slot-empty)").forEach(tile => {
+ const id = tile.getAttribute("data-item-id");
+ if (!id) return;
+ tile.addEventListener("click", () => openSheet(id));
+ tile.addEventListener("dragstart", e => {
+ draggedItemId = id;
+ tile.classList.add("dragging");
+ e.dataTransfer.setData("text/plain", id);
+ e.dataTransfer.effectAllowed = "move";
+ });
+ tile.addEventListener("dragend", () => {
+ tile.classList.remove("dragging");
+ document.querySelectorAll(".shelf-card.drag-over").forEach(el => el.classList.remove("drag-over"));
+ draggedItemId = null;
+ });
+ });
+ container.querySelectorAll(".shelf-card").forEach(card => {
+ card.addEventListener("dragover", e => {
+ e.preventDefault();
+ e.dataTransfer.dropEffect = "move";
+ card.classList.add("drag-over");
+ });
+ card.addEventListener("dragleave", () => card.classList.remove("drag-over"));
+ card.addEventListener("drop", e => {
+ e.preventDefault();
+ card.classList.remove("drag-over");
+ const id = draggedItemId || e.dataTransfer.getData("text/plain");
+ if (!id) return;
+ const item = inventory.find(i => i.id === id);
+ if (!item) return;
+ const unit = card.getAttribute("data-unit");
+ const shelf = card.getAttribute("data-shelf");
+ const defaultLayer = getLayersForDestination(unit, shelf)[0] || "Layer 1 — Base";
+ moveBottles (id, unit, shelf, defaultLayer, "Front Row", item.qty);
+ });
+ });
 }
 
 function renderVinotemp() {
-  const el = document.getElementById("view-vinotemp");
-  const vItems = inventory.filter(i => i.unit === "Vinotemp");
-  const upperShelves = [
-    { name: "Shelf 1", sub: "Upper Zone (40–56°F) • Whites, Sparkling & Rosé", open: true },
-    { name: "Shelf 2", sub: "Upper Zone (40–56°F) • Whites, Rosé & Buffer", open: false },
-    { name: "Shelf 3", sub: "Upper Zone (40–56°F) • Buffer / Overflow", open: false },
-    { name: "Shelf 4", sub: "Above Panel (40–56°F) • Buffer / Overflow", open: false }
-  ];
-  const lowerShelves = [
-    { name: "Shelf 5", sub: "Below Panel (54–65°F) • Core Reds", open: false },
-    { name: "Shelf 6", sub: "Lower Zone (54–65°F) • Reds & Reserves", open: false },
-    { name: "Shelf 7", sub: "Lower Zone (54–65°F) • Deep Hold & Collector Singles", open: true, hold: true }
-  ];
-  const upperTotal = sumQty(vItems.filter(i => upperShelves.some(s => s.name === i.shelf)));
-  const lowerTotal = sumQty(vItems.filter(i => lowerShelves.some(s => s.name === i.shelf)));
-  el.innerHTML = `
-    <div class="cap-box">
-      <div class="cap-row"><span>Vinotemp EL-300GFEB-L (7 Shelves)</span><span>${upperTotal + lowerTotal} / 254 btl</span></div>
-      <div class="cap-track"><div class="cap-fill" style="width:${Math.min(100, ((upperTotal + lowerTotal) / 254) * 100)}%"></div></div>
-    </div>
-    <div class="toolbar-row">
-      <button id="toggleSlotPositionsBtn" class="toggle-pill ${expandMultiSlots ? "active" : ""}" type="button">
-        ${expandMultiSlots ? "✓ 8-Slot Rows: ON" : "⊞ 8-Slot Rows: OFF"}
-      </button>
-      <span class="drag-hint" style="margin:0;">Each layer = Back 8 + Front 8</span>
-    </div>
-    <div class="zone-banner"><span>Upper Zone (40–56°F)</span><span>${upperTotal} btl</span></div>
-    ${upperShelves.map(s => renderShelfCard("Vinotemp", s.name, s.sub, vItems.filter(i => i.shelf === s.name), false, s.open)).join("")}
-    <div class="zone-banner control-panel"><span>🌡️ UPPER 40–56°F</span><span>•</span><span>LOWER 54–65°F</span></div>
-    <div class="zone-banner"><span>Lower Zone (54–65°F)</span><span>${lowerTotal} btl</span></div>
-    ${lowerShelves.map(s => renderShelfCard("Vinotemp", s.name, s.sub, vItems.filter(i => i.shelf === s.name), !!s.hold, s.open)).join("")}
-  `;
-  const tog = el.querySelector("#toggleSlotPositionsBtn");
-  if (tog) tog.addEventListener("click", () => {
-    expandMultiSlots = !expandMultiSlots;
-    renderAll();
-    showToast(expandMultiSlots ? "8-slot rows on (empty slots shown)" : "Grouped lots");
-  });
-  bindShelfEvents(el);
+ const el = document.getElementById("view-vinotemp");
+ const vItems = inventory.filter(i => i.unit === "Vinotemp");
+ const upperShelves = [
+ { name: "Shelf 1", sub: "Upper Zone (40–56°F) • Whites, Sparkling & Rosé", open: true },
+ { name: "Shelf 2", sub: "Upper Zone (40–56°F) • Whites, Rosé & Buffer", open: false },
+ { name: "Shelf 3", sub: "Upper Zone (40–56°F) • Buffer / Overflow", open: false },
+ { name: "Shelf 4", sub: "Above Panel (40–56°F) • Buffer / Overflow", open: false }
+ ];
+ const lowerShelves = [
+ { name: "Shelf 5", sub: "Below Panel (54–65°F) • Core Reds", open: false },
+ { name: "Shelf 6", sub: "Lower Zone (54–65°F) • Reds & Reserves", open: false },
+ { name: "Shelf 7", sub: "Lower Zone (54–65°F) • Deep Hold & Collector Singles", open: true, hold: true }
+ ];
+ const upperTotal = sumQty(vItems.filter(i => upperShelves.some(s => s.name === i.shelf)));
+ const lowerTotal = sumQty(vItems.filter(i => lowerShelves.some(s => s.name === i.shelf)));
+ el.innerHTML = `
+ <div class="cap-box">
+ <div class="cap-row"><span>Vinotemp EL-300GFEB-L (7 Shelves)</span><span>${upperTotal + lowerTotal} / 254 btl</span></div>
+ <div class="cap-track"><div class="cap-fill" style="width:${Math.min(100, ((upperTotal + lowerTotal) / 254) * 100)}%"></div></div>
+ </div>
+ <div class="toolbar-row">
+ <button id="toggleSlotPositionsBtn" class="toggle-pill ${expandMultiSlots ? "active" : ""}" type="button">
+ ${expandMultiSlots ? "✓ 8-Slot Rows: ON" : "⊞ 8-Slot Rows: OFF"}
+ </button>
+ <span class="drag-hint" style="margin:0;">Occupied layers only · empty slots trail at end of row</span>
+ </div>
+ <div class="zone-banner"><span>Upper Zone (40–56°F)</span><span>${upperTotal} btl</span></div>
+ ${upperShelves.map(s => renderShelfCard("Vinotemp", s.name, s.sub, vItems.filter(i => i.shelf === s.name), false, s.open)).join("")}
+ <div class="zone-banner control-panel"><span>🌡️ UPPER 40–56°F</span><span>•</span><span>LOWER 54–65°F</span></div>
+ <div class="zone-banner"><span>Lower Zone (54–65°F)</span><span>${lowerTotal} btl</span></div>
+ ${lowerShelves.map(s => renderShelfCard("Vinotemp", s.name, s.sub, vItems.filter(i => i.shelf === s.name), !!s.hold, s.open)).join("")}
+ `;
+ const tog = el.querySelector("#toggleSlotPositionsBtn");
+ if (tog) tog.addEventListener("click", () => {
+ expandMultiSlots = !expandMultiSlots;
+ renderAll();
+ showToast(expandMultiSlots ? "8-slot rows on" : "Grouped lots");
+ });
+ bindShelfEvents(el);
 }
 
 function renderUline() {
-  const el = document.getElementById("view-uline");
-  const uItems = inventory.filter(i => i.unit === "U-Line");
-  const total = sumQty(uItems);
-  const racks = ["Rack 1","Rack 2","Rack 3","Rack 4","Rack 5","Rack 6","Rack 7"];
-  el.innerHTML = `
-    <div class="cap-box">
-      <div class="cap-row"><span>U-Line 2218WC</span><span>${total} / 31 btl</span></div>
-      <div class="cap-track"><div class="cap-fill" style="width:${Math.min(100, (total / 31) * 100)}%"></div></div>
-    </div>
-    ${racks.map(r => renderShelfCard("U-Line", r, "Ready to Drink", uItems.filter(i => i.shelf === r), false, true)).join("")}
-  `;
-  bindShelfEvents(el);
+ const el = document.getElementById("view-uline");
+ const uItems = inventory.filter(i => i.unit === "U-Line");
+ const total = sumQty(uItems);
+ const racks = ["Rack 1","Rack 2","Rack 3","Rack 4","Rack 5","Rack 6","Rack 7"];
+ el.innerHTML = `
+ <div class="cap-box">
+ <div class="cap-row"><span>U-Line 2218WC</span><span>${total} / 31 btl</span></div>
+ <div class="cap-track"><div class="cap-fill" style="width:${Math.min(100, (total / 31) * 100)}%"></div></div>
+ </div>
+ ${racks.map(r => renderShelfCard("U-Line", r, "Ready to Drink", uItems.filter(i => i.shelf === r), false, true)).join("")}
+ `;
+ bindShelfEvents(el);
 }
 
 function renderGarage() {
-  const el = document.getElementById("view-garage");
-  const gItems = inventory.filter(i => i.unit === "Garage");
-  const total = sumQty(gItems);
-  el.innerHTML = `
-    <div class="zone-banner spring"><span>🌱 Spring Rotation</span><span>April / May</span></div>
-    <div class="cap-box">
-      <div class="cap-row"><span>Garage Seasonal Overflow</span><span>${total} / 14 btl</span></div>
-      <div class="cap-track"><div class="cap-fill" style="width:${Math.min(100, (total / 14) * 100)}%"></div></div>
-    </div>
-    ${renderShelfCard("Garage", "Shipper Box 1", "Whites & Rosé — rotate before summer heat", gItems, false, true)}
-  `;
-  bindShelfEvents(el);
+ const el = document.getElementById("view-garage");
+ const gItems = inventory.filter(i => i.unit === "Garage");
+ const total = sumQty(gItems);
+ el.innerHTML = `
+ <div class="zone-banner spring"><span>🌱 Spring Rotation</span><span>April / May</span></div>
+ <div class="cap-box">
+ <div class="cap-row"><span>Garage Seasonal Overflow</span><span>${total} / 14 btl</span></div>
+ <div class="cap-track"><div class="cap-fill" style="width:${Math.min(100, (total / 14) * 100)}%"></div></div>
+ </div>
+ ${renderShelfCard("Garage", "Shipper Box 1", "Whites & Rosé — rotate before summer heat", gItems, false, true)}
+ `;
+ bindShelfEvents(el);
 }
 
 function renderList() {
-  const el = document.getElementById("listContainer");
-  const q = getSearchQuery();
-  let items = inventory.filter(i => {
-    if (q && !matchesQuery(i, q)) return false;
-    if (activeFilter === "All") return true;
-    if (["Vinotemp", "U-Line", "Garage"].includes(activeFilter)) return i.unit === activeFilter;
-    if (activeFilter === "Red" || activeFilter === "White") return i.type === activeFilter;
-    if (activeFilter === "Mevushal") return (i.mevushal || "").toLowerCase() === "mevushal";
-    if (activeFilter === "HOLD") return !!i.hold;
-    return true;
-  });
-  items = [...items].sort((a, b) => (a.producer || "").localeCompare(b.producer || "") || String(a.vintage).localeCompare(String(b.vintage)));
-  if (!items.length) {
-    el.innerHTML = `<div style="color:var(--muted);text-align:center;padding:24px;">No matching bottles.</div>`;
-    return;
-  }
-  el.innerHTML = items.map(i => `
-    <div class="list-item" data-item-id="${escapeAttr(i.id)}">
-      <div>
-        <div style="font-weight:700;font-size:0.88rem;">${escapeHtml(i.vintage)} ${escapeHtml(i.producer)} — ${escapeHtml(i.wine)}</div>
-        <div style="font-size:0.74rem;color:var(--muted);margin-top:3px;">${escapeHtml(i.unit)} • ${escapeHtml(i.shelf)} (${escapeHtml(i.layer)}) • ${escapeHtml(i.mevushal)}</div>
-      </div>
-      <div class="list-item-qty">${i.qty}</div>
-    </div>
-  `).join("");
-  el.querySelectorAll(".list-item").forEach(row => {
-    row.addEventListener("click", () => openSheet(row.getAttribute("data-item-id")));
-  });
+ const el = document.getElementById("listContainer");
+ const q = getSearchQuery();
+ let items = inventory.filter(i => {
+ if (q && !matchesQuery(i, q)) return false;
+ if (activeFilter === "All") return true;
+ if (["Vinotemp", "U-Line", "Garage"].includes(activeFilter)) return i.unit === activeFilter;
+ if (activeFilter === "Red" || activeFilter === "White") return i.type === activeFilter;
+ if (activeFilter === "Mevushal") return (i.mevushal || "").toLowerCase() === "mevushal";
+ if (activeFilter === "HOLD") return !!i.hold;
+ return true;
+ });
+ items = [...items].sort((a, b) => (a.producer || "").localeCompare(b.producer || "") || String(a.vintage).localeCompare(String(b.vintage)));
+ if (!items.length) {
+ el.innerHTML = `<div style="color:var(--muted);text-align:center;padding:24px;">No matching bottles.</div>`;
+ return;
+ }
+ el.innerHTML = items.map(i => `
+ <div class="list-item" data-item-id="${escapeAttr(i.id)}">
+ <div>
+ <div style="font-weight:700;font-size:0.88rem;">${escapeHtml(i.vintage)} ${escapeHtml(i.producer)} — ${escapeHtml(i.wine)}</div>
+ <div style="font-size:0.74rem;color:var(--muted);margin-top:3px;">${escapeHtml(i.unit)} • ${escapeHtml(i.shelf)} (${escapeHtml(i.layer)}) • ${escapeHtml(i.mevushal)}</div>
+ </div>
+ <div class="list-item-qty">${i.qty}</div>
+ </div>
+ `).join("");
+ el.querySelectorAll(".list-item").forEach(row => {
+ row.addEventListener("click", () => openSheet(row.getAttribute("data-item-id")));
+ });
 }
 
 function renderActiveView() {
-  if (activeTab === "vinotemp") renderVinotemp();
-  else if (activeTab === "uline") renderUline();
-  else if (activeTab === "garage") renderGarage();
-  else renderList();
+ if (activeTab === "vinotemp") renderVinotemp();
+ else if (activeTab === "uline") renderUline();
+ else if (activeTab === "garage") renderGarage();
+ else renderList();
 }
 
 function renderAll() {
-  renderHeaderTotal();
-  renderJumpChips();
-  renderVinotemp();
-  renderUline();
-  renderGarage();
-  renderList();
+ renderHeaderTotal();
+ renderJumpChips();
+ renderVinotemp();
+ renderUline();
+ renderGarage();
+ renderList();
 }
 
 function switchTab(tab) {
-  activeTab = tab;
-  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-  document.getElementById(`view-${tab}`).classList.add("active");
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-  renderActiveView();
+ activeTab = tab;
+ document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+ document.getElementById(`view-${tab}`).classList.add("active");
+ document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+ renderActiveView();
 }
 
 function openSheet(id) {
-  const item = inventory.find(i => i.id === id);
-  if (!item) return;
-  currentItemId = id;
-  document.getElementById("sheetTitle").textContent = `${item.vintage} ${item.producer}`;
-  document.getElementById("sheetSub").textContent = item.wine;
-  document.getElementById("sheetQty").textContent = item.qty;
-  document.getElementById("sheetStats").innerHTML = `
-    <div class="sheet-stat"><div class="sheet-stat-lbl">Location</div><div class="sheet-stat-val">${escapeHtml(item.unit)} • ${escapeHtml(item.shelf)}</div></div>
-    <div class="sheet-stat"><div class="sheet-stat-lbl">Layer / Pos</div><div class="sheet-stat-val">${escapeHtml(item.layer)} (${escapeHtml(item.pos)})</div></div>
-    <div class="sheet-stat"><div class="sheet-stat-lbl">Type / Size</div><div class="sheet-stat-val">${escapeHtml(item.type)} • ${escapeHtml(item.size)}</div></div>
-    <div class="sheet-stat"><div class="sheet-stat-lbl">Mevushal</div><div class="sheet-stat-val">${escapeHtml(item.mevushal)}</div></div>
-    <div class="sheet-stat"><div class="sheet-stat-lbl">Window</div><div class="sheet-stat-val">${escapeHtml(item.window)}</div></div>
-    <div class="sheet-stat"><div class="sheet-stat-lbl">Zone</div><div class="sheet-stat-val">${escapeHtml(item.zone)}</div></div>
-  `;
-  const select = document.getElementById("moveTarget");
-  select.innerHTML = MOVE_DESTINATIONS.map(d => {
-    const selected = (d.unit === item.unit && d.shelf === item.shelf) ? "selected" : "";
-    const tag = selected ? " (current)" : "";
-    return `<option value="${d.unit}|${d.shelf}" ${selected}>${d.unit} • ${d.shelf}${tag}</option>`;
-  }).join("");
-  populateMoveLayers(document.getElementById("moveLayer"), item.unit, item.shelf, item.layer);
-  const posSelect = document.getElementById("movePos");
-  const posValues = Array.from(posSelect.options).map(o => o.value);
-  posSelect.value = posValues.includes(item.pos) ? item.pos : "Front Row";
-  const moveQtyInput = document.getElementById("moveQty");
-  moveQtyInput.max = item.qty;
-  moveQtyInput.value = item.qty;
-
-  closeAddSheet();
-  document.getElementById("modalBackdrop").classList.add("open");
-  document.getElementById("detailSheet").classList.add("open");
+ const item = inventory.find(i => i.id === id);
+ if (!item) return;
+ currentItemId = id;
+ document.getElementById("sheetTitle").textContent = `${item.vintage} ${item.producer}`;
+ document.getElementById("sheetSub").textContent = item.wine;
+ document.getElementById("sheetQty").textContent = item.qty;
+ document.getElementById("sheetStats").innerHTML = `
+ <div class="sheet-stat"><div class="sheet-stat-lbl">Location</div><div class="sheet-stat-val">${escapeHtml(item.unit)} • ${escapeHtml(item.shelf)}</div></div>
+ <div class="sheet-stat"><div class="sheet-stat-lbl">Layer / Pos</div><div class="sheet-stat-val">${escapeHtml(item.layer)} (${escapeHtml(item.pos)})</div></div>
+ <div class="sheet-stat"><div class="sheet-stat-lbl">Type / Size</div><div class="sheet-stat-val">${escapeHtml(item.type)} • ${escapeHtml(item.size)}</div></div>
+ <div class="sheet-stat"><div class="sheet-stat-lbl">Mevushal</div><div class="sheet-stat-val">${escapeHtml(item.mevushal)}</div></div>
+ <div class="sheet-stat"><div class="sheet-stat-lbl">Window</div><div class="sheet-stat-val">${escapeHtml(item.window)}</div></div>
+ <div class="sheet-stat"><div class="sheet-stat-lbl">Zone</div><div class="sheet-stat-val">${escapeHtml(item.zone)}</div></div>
+ `;
+ const select = document.getElementById("moveTarget");
+ select.innerHTML = MOVE_DESTINATIONS.map(d => {
+ const selected = (d.unit === item.unit && d.shelf === item.shelf) ? "selected" : "";
+ const tag = selected ? " (current)" : "";
+ return `<option value="${d.unit}|${d.shelf}" ${selected}>${d.unit} • ${d.shelf}${tag}</option>`;
+ }).join("");
+ populateMoveLayers(document.getElementById("moveLayer"), item.unit, item.shelf, item.layer);
+ const posSelect = document.getElementById("movePos");
+ const posValues = Array.from(posSelect.options).map(o => o.value);
+ posSelect.value = posValues.includes(item.pos) ? item.pos : "Front Row";
+ const moveQtyInput = document.getElementById("moveQty");
+ moveQtyInput.max = item.qty;
+ moveQtyInput.value = item.qty;
+ closeAddSheet();
+ document.getElementById("modalBackdrop").classList.add("open");
+ document.getElementById("detailSheet").classList.add("open");
 }
 
 function closeSheet() {
-  document.getElementById("modalBackdrop").classList.remove("open");
-  document.getElementById("detailSheet").classList.remove("open");
-  currentItemId = null;
+ document.getElementById("modalBackdrop").classList.remove("open");
+ document.getElementById("detailSheet").classList.remove("open");
+ currentItemId = null;
 }
 
 function openAddSheet() {
-  const select = document.getElementById("addTarget");
-  select.innerHTML = MOVE_DESTINATIONS.map(d =>
-    `<option value="${d.unit}|${d.shelf}">${d.unit} • ${d.shelf}</option>`
-  ).join("");
-  const first = MOVE_DESTINATIONS[0];
-  populateMoveLayers(document.getElementById("addLayer"), first.unit, first.shelf);
-  closeSheet();
-  document.getElementById("modalBackdrop").classList.add("open");
-  document.getElementById("addSheet").classList.add("open");
+ const select = document.getElementById("addTarget");
+ select.innerHTML = MOVE_DESTINATIONS.map(d =>
+ `<option value="${d.unit}|${d.shelf}">${d.unit} • ${d.shelf}</option>`
+ ).join("");
+ const first = MOVE_DESTINATIONS[0];
+ populateMoveLayers(document.getElementById("addLayer"), first.unit, first.shelf);
+ closeSheet();
+ document.getElementById("modalBackdrop").classList.add("open");
+ document.getElementById("addSheet").classList.add("open");
 }
 
 function closeAddSheet() {
-  document.getElementById("addSheet").classList.remove("open");
+ document.getElementById("addSheet").classList.remove("open");
 }
 
 function closeAllModals() {
-  closeSheet();
-  closeAddSheet();
-  document.getElementById("modalBackdrop").classList.remove("open");
+ closeSheet();
+ closeAddSheet();
+ document.getElementById("modalBackdrop").classList.remove("open");
 }
 
 document.getElementById("modalBackdrop").addEventListener("click", closeAllModals);
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeAllModals(); });
 
 document.getElementById("btnPour").addEventListener("click", () => {
-  const item = inventory.find(i => i.id === currentItemId);
-  if (!item || item.qty <= 0) return;
-  item.qty -= 1;
-  if (item.qty <= 0) {
-    inventory = inventory.filter(i => i.id !== item.id);
-    saveInventory();
-    closeSheet();
-    renderAll();
-    showToast("Bottle removed (qty 0)");
-    return;
-  }
-  saveInventory();
-  document.getElementById("sheetQty").textContent = item.qty;
-  document.getElementById("moveQty").max = item.qty;
-  renderAll();
+ const item = inventory.find(i => i.id === currentItemId);
+ if (!item || item.qty <= 0) return;
+ item.qty -= 1;
+ if (item.qty <= 0) {
+ inventory = inventory.filter(i => i.id !== item.id);
+ saveInventory();
+ closeSheet();
+ renderAll();
+ showToast("Bottle removed (qty 0)");
+ return;
+ }
+ saveInventory();
+ document.getElementById("sheetQty").textContent = item.qty;
+ document.getElementById("moveQty").max = item.qty;
+ renderAll();
 });
 
 document.getElementById("btnRestock").addEventListener("click", () => {
-  const item = inventory.find(i => i.id === currentItemId);
-  if (!item) return;
-  item.qty += 1;
-  saveInventory();
-  document.getElementById("sheetQty").textContent = item.qty;
-  document.getElementById("moveQty").max = item.qty;
-  renderAll();
+ const item = inventory.find(i => i.id === currentItemId);
+ if (!item) return;
+ item.qty += 1;
+ saveInventory();
+ document.getElementById("sheetQty").textContent = item.qty;
+ document.getElementById("moveQty").max = item.qty;
+ renderAll();
 });
 
 document.getElementById("btnDelete").addEventListener("click", () => {
-  if (!currentItemId) return;
-  if (!confirm("Remove this entry entirely?")) return;
-  inventory = inventory.filter(i => i.id !== currentItemId);
-  saveInventory();
-  closeSheet();
-  renderAll();
-  showToast("Entry removed");
+ if (!currentItemId) return;
+ if (!confirm("Remove this entry entirely?")) return;
+ inventory = inventory.filter(i => i.id !== currentItemId);
+ saveInventory();
+ closeSheet();
+ renderAll();
+ showToast("Entry removed");
 });
 
 document.getElementById("moveTarget").addEventListener("change", e => {
-  const [u, s] = (e.target.value || "").split("|");
-  if (u && s) populateMoveLayers(document.getElementById("moveLayer"), u, s);
+ const [u, s] = (e.target.value || "").split("|");
+ if (u && s) populateMoveLayers(document.getElementById("moveLayer"), u, s);
 });
 
 document.getElementById("btnMove").addEventListener("click", () => {
-  const val = document.getElementById("moveTarget").value;
-  if (!val || !currentItemId) {
-    showToast("Select a destination first");
-    return;
-  }
-  const [destUnit, destShelf] = val.split("|");
-  const destLayer = document.getElementById("moveLayer").value;
-  const destPos = document.getElementById("movePos").value;
-  const amt = Math.max(1, parseInt(document.getElementById("moveQty").value, 10) || 1);
-  if (moveBottles(currentItemId, destUnit, destShelf, destLayer, destPos, amt)) {
-    closeSheet();
-    switchTab(destUnit === "Vinotemp" ? "vinotemp" : (destUnit === "U-Line" ? "uline" : "garage"));
-  }
+ const val = document.getElementById("moveTarget").value;
+ if (!val || !currentItemId) {
+ showToast("Select a destination first");
+ return;
+ }
+ const [destUnit, destShelf] = val.split("|");
+ const destLayer = document.getElementById("moveLayer").value;
+ const destPos = document.getElementById("movePos").value;
+ const amt = Math.max(1, parseInt(document.getElementById("moveQty").value, 10) || 1);
+ if (moveBottles(currentItemId, destUnit, destShelf, destLayer, destPos, amt)) {
+ closeSheet();
+ switchTab(destUnit === "Vinotemp" ? "vinotemp" : (destUnit === "U-Line" ? "uline" : "garage"));
+ }
 });
 
 document.getElementById("fabAdd").addEventListener("click", openAddSheet);
 document.getElementById("addTarget").addEventListener("change", e => {
-  const [u, s] = (e.target.value || "").split("|");
-  if (u && s) populateMoveLayers(document.getElementById("addLayer"), u, s);
+ const [u, s] = (e.target.value || "").split("|");
+ if (u && s) populateMoveLayers(document.getElementById("addLayer"), u, s);
 });
 document.getElementById("btnAddConfirm").addEventListener("click", () => {
-  const producer = document.getElementById("addProducer").value.trim();
-  const wine = document.getElementById("addWine").value.trim();
-  if (!producer || !wine) {
-    showToast("Producer and wine name required");
-    return;
-  }
-  const [unit, shelf] = document.getElementById("addTarget").value.split("|");
-  const dest = MOVE_DESTINATIONS.find(d => d.unit === unit && d.shelf === shelf);
-  const meta = document.getElementById("addMeta").value.trim();
-  const item = normalizeItem({
-    id: uid(),
-    unit, shelf,
-    zone: dest ? dest.zone : shelf,
-    layer: document.getElementById("addLayer").value,
-    pos: document.getElementById("addPos").value,
-    producer, wine,
-    vintage: document.getElementById("addVintage").value.trim() || "NV",
-    type: document.getElementById("addType").value,
-    mevushal: document.getElementById("addMevushal").value,
-    size: meta.includes("ml") ? meta.split("·")[0].trim() : "750 ml",
-    window: meta.includes("–") || meta.toLowerCase().includes("now") ? meta : "—",
-    qty: Math.max(1, parseInt(document.getElementById("addQty").value, 10) || 1),
-    hold: dest ? !!dest.hold : false
-  });
-  inventory.push(item);
-  openShelves.add(`${unit}-${shelf}`);
-  saveInventory();
-  closeAllModals();
-  renderAll();
-  showToast(`Added ${item.qty}× ${item.producer}`);
-  switchTab(unit === "Vinotemp" ? "vinotemp" : (unit === "U-Line" ? "uline" : "garage"));
+ const producer = document.getElementById("addProducer").value.trim();
+ const wine = document.getElementById("addWine").value.trim();
+ if (!producer || !wine) {
+ showToast("Producer and wine name required");
+ return;
+ }
+ const [unit, shelf] = document.getElementById("addTarget").value.split("|");
+ const dest = MOVE_DESTINATIONS.find(d => d.unit === unit && d.shelf === shelf);
+ const meta = document.getElementById("addMeta").value.trim();
+ const item = normalizeItem({
+ id: uid(),
+ unit, shelf,
+ zone: dest ? dest.zone : shelf,
+ layer: document.getElementById("addLayer").value,
+ pos: document.getElementById("addPos").value,
+ producer, wine,
+ vintage: document.getElementById("addVintage").value.trim() || "NV",
+ type: document.getElementById("addType").value,
+ mevushal: document.getElementById("addMevushal").value,
+ size: meta.includes("ml") ? meta.split("·")[0].trim() : "750 ml",
+ window: meta.includes("–") || meta.toLowerCase().includes("now") ? meta : "—",
+ qty: Math.max(1, parseInt(document.getElementById("addQty").value, 10) || 1),
+ hold: dest ? !!dest.hold : false
+ });
+ inventory.push(item);
+ openShelves.add(`${unit}-${shelf}`);
+ saveInventory();
+ closeAllModals();
+ renderAll();
+ showToast(`Added ${item.qty}× ${item.producer}`);
+ switchTab(unit === "Vinotemp" ? "vinotemp" : (unit === "U-Line" ? "uline" : "garage"));
 });
 
 document.querySelectorAll(".nav-btn").forEach(btn => {
-  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+ btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
 document.querySelectorAll(".filter-chip").forEach(chip => {
-  chip.addEventListener("click", () => {
-    document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
-    chip.classList.add("active");
-    activeFilter = chip.dataset.filter;
-    renderList();
-  });
+ chip.addEventListener("click", () => {
+ document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+ chip.classList.add("active");
+ activeFilter = chip.dataset.filter;
+ renderList();
+ });
 });
 
 document.getElementById("globalSearch").addEventListener("input", () => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    renderHeaderTotal();
-    renderJumpChips();
-    renderActiveView();
-    if (activeTab !== "list") renderList();
-  }, 180);
+ clearTimeout(searchTimer);
+ searchTimer = setTimeout(() => {
+ renderHeaderTotal();
+ renderJumpChips();
+ renderActiveView();
+ if (activeTab !== "list") renderList();
+ }, 180);
 });
 document.getElementById("clearSearch").addEventListener("click", () => {
-  document.getElementById("globalSearch").value = "";
-  renderAll();
+ document.getElementById("globalSearch").value = "";
+ renderAll();
 });
 
 document.getElementById("exportCsvBtn").addEventListener("click", () => {
-  const headers = ["Unit","Zone","Shelf","Layer","Position","Producer","Wine Name","Vintage","Type","Size","Mevushal","Drinking Window","Quantity","Hold"];
-  const rows = inventory.map(i =>
-    [i.unit, i.zone, i.shelf, i.layer, i.pos, i.producer, i.wine, i.vintage, i.type, i.size, i.mevushal, i.window, i.qty, i.hold ? "Y" : ""]
-      .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
-  );
-  const csv = [headers.join(","), ...rows].join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "kosher_wine_cellar_export.csv";
-  a.click();
-  URL.revokeObjectURL(url);
-  try { localStorage.setItem(LAST_EXPORT_KEY, String(Date.now())); } catch (e) {}
-  const b = document.getElementById("backupReminderBanner");
-  if (b) b.remove();
-  showToast("CSV exported");
+ const headers = ["Unit","Zone","Shelf","Layer","Position","Producer","Wine Name","Vintage","Type","Size","Mevushal","Drinking Window","Quantity","Hold"];
+ const rows = inventory.map(i =>
+ [i.unit, i.zone, i.shelf, i.layer, i.pos, i.producer, i.wine, i.vintage, i.type, i.size, i.mevushal, i.window, i.qty, i.hold ? "Y" : ""]
+ .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
+ );
+ const csv = [headers.join(","), ...rows].join("\n");
+ const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+ const url = URL.createObjectURL(blob);
+ const a = document.createElement("a");
+ a.href = url;
+ a.download = "kosher_wine_cellar_export.csv";
+ a.click();
+ URL.revokeObjectURL(url);
+ try { localStorage.setItem(LAST_EXPORT_KEY, String(Date.now())); } catch (e) {}
+ const b = document.getElementById("backupReminderBanner");
+ if (b) b.remove();
+ showToast("CSV exported");
 });
 
 document.getElementById("importCsvBtn").addEventListener("click", () => document.getElementById("importFile").click());
 document.getElementById("importFile").addEventListener("change", e => {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const text = String(reader.result || "");
-      const lines = text.split(/\r?\n/).filter(Boolean);
-      if (lines.length < 2) throw new Error("Empty CSV");
-      const parse = line => {
-        const out = []; let cur = "", inQ = false;
-        for (let i = 0; i < line.length; i++) {
-          const ch = line[i];
-          if (ch === '"') {
-            if (inQ && line[i+1] === '"') { cur += '"'; i++; }
-            else inQ = !inQ;
-          } else if (ch === "," && !inQ) { out.push(cur); cur = ""; }
-          else cur += ch;
-        }
-        out.push(cur);
-        return out;
-      };
-      const header = parse(lines[0]).map(h => h.trim().toLowerCase());
-      const idx = name => header.findIndex(h => h.includes(name));
-      const iUnit = idx("unit"), iShelf = idx("shelf"), iLayer = idx("layer");
-      const iPos = idx("position") >= 0 ? idx("position") : idx("pos");
-      const iProd = idx("producer"), iWine = idx("wine"), iVin = idx("vintage"), iType = idx("type");
-      const iSize = idx("size"), iMev = idx("mevushal"), iWin = idx("window");
-      const iQty = idx("quantity") >= 0 ? idx("quantity") : idx("qty");
-      const iZone = idx("zone"), iHold = idx("hold");
-      const imported = [];
-      for (let r = 1; r < lines.length; r++) {
-        const cols = parse(lines[r]);
-        if (!cols.length) continue;
-        const qty = parseInt(cols[iQty], 10);
-        if (!cols[iProd] && !cols[iWine]) continue;
-        imported.push(normalizeItem({
-          id: uid(),
-          unit: cols[iUnit] || "Vinotemp",
-          zone: cols[iZone] || "",
-          shelf: cols[iShelf] || "Shelf 1",
-          layer: cols[iLayer] || "Layer 1 — Base",
-          pos: cols[iPos] || "Flexible",
-          producer: cols[iProd] || "",
-          wine: cols[iWine] || "",
-          vintage: cols[iVin] || "NV",
-          type: cols[iType] || "Red",
-          size: cols[iSize] || "750 ml",
-          mevushal: cols[iMev] || "Non-Mevushal",
-          window: cols[iWin] || "—",
-          qty: isNaN(qty) ? 1 : qty,
-          hold: /^(y|yes|true|1)$/i.test(String(cols[iHold] || ""))
-        }));
-      }
-      if (!imported.length) throw new Error("No rows parsed");
-      if (confirm(`Import ${imported.length} rows?\nOK = replace all\nCancel = merge (add to existing)`)) {
-        inventory = imported;
-      } else {
-        inventory = inventory.concat(imported);
-      }
-      saveInventory();
-      renderAll();
-      showToast(`Imported ${imported.length} rows`);
-    } catch (err) {
-      showToast("Import failed — check CSV format");
-      console.error(err);
-    }
-    e.target.value = "";
-  };
-  reader.readAsText(file);
+ const file = e.target.files && e.target.files[0];
+ if (!file) return;
+ const reader = new FileReader();
+ reader.onload = () => {
+ try {
+ const text = String(reader.result || "");
+ const lines = text.split(/\r?\n/).filter(Boolean);
+ if (lines.length < 2) throw new Error("Empty CSV");
+ const parse = line => {
+ const out = []; let cur = "", inQ = false;
+ for (let i = 0; i < line.length; i++) {
+ const ch = line[i];
+ if (ch === '"') {
+ if (inQ && line[i+1] === '"') { cur += '"'; i++; }
+ else inQ = !inQ;
+ } else if (ch === "," && !inQ) { out.push(cur); cur = ""; }
+ else cur += ch;
+ }
+ out.push(cur);
+ return out;
+ };
+ const header = parse(lines[0]).map(h => h.trim().toLowerCase());
+ const idx = name => header.findIndex(h => h.includes(name));
+ const iUnit = idx("unit"), iShelf = idx("shelf"), iLayer = idx("layer");
+ const iPos = idx("position") >= 0 ? idx("position") : idx("pos");
+ const iProd = idx("producer"), iWine = idx("wine"), iVin = idx("vintage"), iType = idx("type");
+ const iSize = idx("size"), iMev = idx("mevushal"), iWin = idx("window");
+ const iQty = idx("quantity") >= 0 ? idx("quantity") : idx("qty");
+ const iZone = idx("zone"), iHold = idx("hold");
+ const imported = [];
+ for (let r = 1; r < lines.length; r++) {
+ const cols = parse(lines[r]);
+ if (!cols.length) continue;
+ const qty = parseInt(cols[iQty], 10);
+ if (!cols[iProd] && !cols[iWine]) continue;
+ imported.push(normalizeItem({
+ id: uid(),
+ unit: cols[iUnit] || "Vinotemp",
+ zone: cols[iZone] || "",
+ shelf: cols[iShelf] || "Shelf 1",
+ layer: cols[iLayer] || "Layer 1 — Base",
+ pos: cols[iPos] || "Flexible",
+ producer: cols[iProd] || "",
+ wine: cols[iWine] || "",
+ vintage: cols[iVin] || "NV",
+ type: cols[iType] || "Red",
+ size: cols[iSize] || "750 ml",
+ mevushal: cols[iMev] || "Non-Mevushal",
+ window: cols[iWin] || "—",
+ qty: isNaN(qty) ? 1 : qty,
+ hold: /^(y|yes|true|1)$/i.test(String(cols[iHold] || ""))
+ }));
+ }
+ if (!imported.length) throw new Error("No rows parsed");
+ if (confirm (`Import ${imported.length} rows?\nOK = replace all\nCancel = merge (add to existing)`)) {
+ inventory = imported;
+ } else {
+ inventory = inventory.concat(imported);
+ }
+ saveInventory();
+ renderAll();
+ showToast(`Imported ${imported.length} rows`);
+ } catch (err) {
+ showToast("Import failed — check CSV format");
+ console.error(err);
+ }
+ e.target.value = "";
+ };
+ reader.readAsText(file);
 });
 
 function showBackupReminderIfNeeded() {
-  const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
-  let last = 0;
-  try { last = Number(localStorage.getItem(LAST_EXPORT_KEY) || 0); } catch (e) {}
-  if (last && (Date.now() - last) < THIRTY_DAYS_MS) return;
-  if (document.getElementById("backupReminderBanner")) return;
+ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+ let last = 0;
+ try { last = Number(localStorage.getItem(LAST_EXPORT_KEY) || 0); } catch (e) {}
+ if (last && (Date.now() - last) < THIRTY_DAYS_MS) return;
+ if (document.getElementById("backupReminderBanner")) return;
 
-  const banner = document.createElement("div");
-  banner.id = "backupReminderBanner";
-  banner.style.cssText =
-    "margin:0 0 12px;padding:10px 12px;border-radius:10px;" +
-    "background:rgba(212,175,55,0.14);border:1px solid #d4af37;" +
-    "display:flex;align-items:center;justify-content:space-between;gap:10px;" +
-    "font-size:0.82rem;color:#f5efe9;flex-wrap:wrap;";
-  banner.innerHTML =
-    `<span>💾 <strong>Monthly backup:</strong> Save a CSV copy of your cellar?</span>` +
-    `<div style="display:flex;gap:6px;flex-shrink:0;">` +
-    `<button type="button" id="remExportNow" style="background:#d4af37;color:#0f0d0c;border:none;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;">Save CSV</button>` +
-    `<button type="button" id="remDismiss" style="background:none;color:#a69990;border:1px solid #332b27;border-radius:8px;padding:6px 10px;cursor:pointer;">Later</button>` +
-    `</div>`;
-  const main = document.querySelector("main");
-  if (main) main.prepend(banner);
-  document.getElementById("remExportNow").addEventListener("click", () => {
-    document.getElementById("exportCsvBtn").click();
-  });
-  document.getElementById("remDismiss").addEventListener("click", () => banner.remove());
+ const banner = document.createElement("div");
+ banner.id = "backupReminderBanner";
+ banner.style.cssText =
+ "margin:0 0 12px;padding:10px 12px;border-radius:10px;" +
+ "background:rgba(212,175,55,0.14);border:1px solid #d4af37;" +
+ "display:flex;align-items:center;justify-content:space-between;gap:10px;" +
+ "font-size:0.82rem;color:#f5efe9;flex-wrap:wrap;";
+ banner.innerHTML =
+ `<span>💾 <strong>Monthly backup:</strong> Save a CSV copy of your cellar?</span>` +
+ `<div style="display:flex;gap:6px;flex-shrink:0;">` +
+ `<button type="button" id="remExportNow" style="background:#d4af37;color:#0f0d0c;border:none;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;">Save CSV</button>` +
+ `<button type="button" id="remDismiss" style="background:none;color:#a69990;border:1px solid #332b27;border-radius:8px;padding:6px 10px;cursor:pointer;">Later</button>` +
+ `</div>`;
+ const main = document.querySelector("main");
+ if (main) main.prepend(banner);
+ document.getElementById("remExportNow").addEventListener("click", () => {
+ document.getElementById("exportCsvBtn").click();
+ });
+ document.getElementById("remDismiss").addEventListener("click", () => banner.remove());
 }
 
 inventory = loadInventory();
@@ -1380,7 +1372,7 @@ renderAll();
 showBackupReminderIfNeeded();
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
+ navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 </script>
 </body>
