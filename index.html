@@ -268,7 +268,7 @@
   <section id="view-list" class="view">
     <div class="list-controls" id="filterBar">
       <button class="filter-chip active" data-filter="All">All</button>
-      <button class="filter-chip" data-filter="Vinotemp">Vinotemp (8-Shelf)</button>
+      <button class="filter-chip" data-filter="Vinotemp">Vinotemp (7-Shelf)</button>
       <button class="filter-chip" data-filter="U-Line">U-Line</button>
       <button class="filter-chip" data-filter="Garage">Garage</button>
       <button class="filter-chip" data-filter="Red">Red</button>
@@ -303,17 +303,20 @@
 </div>
 
 <script>
-const STORAGE_KEY = "kosher_cellar_8shelf_v1";
+const STORAGE_KEY = "kosher_cellar_7shelf_v2";
 
 // Master Inventory mapped to the real 8-shelf Vinotemp EL-300GFEB-L layout
 const INITIAL_INVENTORY = [
   // ================= UPPER ZONE (55°) — SHELVES 1 TO 4 =================
-  // Shelf 1 (Top — 3-High Nested Stack): Fourcas Dupré & Napa Reserve Lots (33 btl)
-  { id: "v-s1-1", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 1", layer: "Layer 3 — Top", pos: "Left–Right", producer: "Château Fourcas Dupré", wine: "Château Fourcas Dupré", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2027–2036", qty: 11 },
-  { id: "v-s1-2", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 1", layer: "Layer 2 — Middle", pos: "Left–Center", producer: "Château Fourcas Dupré", wine: "Château Fourcas Dupré", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2035", qty: 7 },
-  { id: "v-s1-3", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 1", layer: "Layer 1 — Base", pos: "Left–Center", producer: "Covenant", wine: "Cabernet Sauvignon (Napa Valley)", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2036", qty: 8 },
-  { id: "v-s1-4", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 1", layer: "Layer 1 — Base", pos: "Right", producer: "Covenant", wine: "Cabernet Sauvignon (Napa Valley)", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2035", qty: 6 },
-  { id: "v-s1-5", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 1", layer: "Layer 2 — Middle", pos: "Right", producer: "Covenant", wine: "Cabernet Sauvignon (Napa 14.6%)", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2035", qty: 1 },
+  // Shelf 1 (Top — 2-High/3-High Nested Stack): Napa Reserve Cab & Bordeaux Reserves (27 btl)
+  { id: "v-s1-1", unit: "Vinotemp", zone: "HOLD (Top Shelf)", shelf: "Shelf 1", layer: "Layer 2 — Top", pos: "Left–Center", producer: "Covenant", wine: "Cabernet Sauvignon (Napa Valley)", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2036", qty: 8, hold: true },
+  { id: "v-s1-2", unit: "Vinotemp", zone: "HOLD (Top Shelf)", shelf: "Shelf 1", layer: "Layer 1 — Base", pos: "Left–Center", producer: "Covenant", wine: "Cabernet Sauvignon (Napa Valley)", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2035", qty: 6, hold: true },
+  { id: "v-s1-3", unit: "Vinotemp", zone: "HOLD (Top Shelf)", shelf: "Shelf 1", layer: "Layer 1 — Base", pos: "Right", producer: "Covenant", wine: "Cabernet Sauvignon (Napa 14.6%)", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2035", qty: 1, hold: true },
+  { id: "v-s1-4", unit: "Vinotemp", zone: "HOLD (Top Shelf)", shelf: "Shelf 1", layer: "Layer 2 — Top", pos: "Right", producer: "Covenant", wine: "Cabernet Sauvignon (Napa Valley)", vintage: "2020", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2034", qty: 2, hold: true },
+  { id: "v-s1-5", unit: "Vinotemp", zone: "HOLD (Top Shelf)", shelf: "Shelf 1", layer: "Layer 2 — Top", pos: "Far Right", producer: "Covenant", wine: "Cabernet Sauvignon Solomon Lot 70", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2036", qty: 2, hold: true },
+  { id: "v-s1-6", unit: "Vinotemp", zone: "HOLD (Top Shelf)", shelf: "Shelf 1", layer: "Layer 1 — Base", pos: "Far Right", producer: "Covenant", wine: "Cabernet Sauvignon Solomon Lot 70", vintage: "2017", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2033", qty: 1, hold: true },
+  { id: "v-s1-7", unit: "Vinotemp", zone: "HOLD (Top Shelf)", shelf: "Shelf 1", layer: "Layer 3 — Top", pos: "Left", producer: "Château Lascombes", wine: "Chevalier de Lascombes", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2034", qty: 4, hold: true },
+  { id: "v-s1-8", unit: "Vinotemp", zone: "HOLD (Top Shelf)", shelf: "Shelf 1", layer: "Layer 3 — Top", pos: "Center", producer: "Château Larcis Jaumat", wine: "Saint-Émilion Grand Cru", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2035", qty: 3, hold: true },
 
   // Shelf 2 (3-High Nested Stack): Covenant Israel Long-Term Aging (35 btl)
   { id: "v-s2-1", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 2", layer: "Layer 3 — Top", pos: "Left–Right", producer: "Covenant Israel", wine: "Cabernet Sauvignon", vintage: "2019", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2032", qty: 13 },
@@ -326,14 +329,14 @@ const INITIAL_INVENTORY = [
   { id: "v-s3-2", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 3", layer: "Layer 2 — Middle", pos: "Left–Right", producer: "Covenant Wines", wine: "RED C", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2031", qty: 12 },
   { id: "v-s3-3", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 3", layer: "Layer 1 — Base", pos: "Left–Right", producer: "Covenant Wines", wine: "RED C", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2030", qty: 9 },
 
-  // Shelf 4 (Just Above Control Panel — 2-High/3-High Stack): Rhône, Zinfandel & Mixed Reds (33 btl)
+  // Shelf 4 (Just Above Control Panel — 2–3 High Stack): Rhône, Zinfandel & Amarone (33 btl)
   { id: "v-s4-1", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 4", layer: "Layer 3 — Top", pos: "Left–Center", producer: "Hajdu", wine: "Zinfandel Ancient Vines", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2031", qty: 8 },
   { id: "v-s4-2", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 4", layer: "Layer 2 — Middle", pos: "Left–Center", producer: "Aura di Valerie", wine: "Amarone della Valpolicella Classico", vintage: "2017", type: "Red", size: "750 ml", mevushal: "Unknown / Verify", window: "2025–2035", qty: 7 },
   { id: "v-s4-3", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 4", layer: "Layer 1 — Base", pos: "Left", producer: "Vellas Père et Fils", wine: "King of King Saint-Chinian AOP", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2029", qty: 6 },
   { id: "v-s4-4", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 4", layer: "Layer 1 — Base", pos: "Center", producer: "Vignobles David", wine: "Le Moure de L'Isle Côtes du Rhône", vintage: "2019", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2023–2028", qty: 6 },
   { id: "v-s4-5", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 4", layer: "Layer 2 — Middle", pos: "Right", producer: "Covenant", wine: "Syrah Bien Nacido Vineyard", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2034", qty: 6 },
 
-  // ================= LOWER ZONE (54°) — SHELVES 5 TO 8 =================
+  // ================= LOWER ZONE (54°) — SHELVES 5 TO 7 =================
   // Shelf 5 (Just Below Control Panel): Pull-Out Whites & Sparkling (21 btl)
   { id: "v-s5-1", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 5", layer: "Front Row", pos: "Slots 1–7", producer: "Covenant", wine: "Chardonnay Lavan", vintage: "2023", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2029", qty: 7 },
   { id: "v-s5-2", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 5", layer: "Back Row", pos: "Slots 1–3", producer: "Covenant", wine: "Chardonnay Lavan Reserve", vintage: "2020", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2023–2028", qty: 3 },
@@ -345,7 +348,7 @@ const INITIAL_INVENTORY = [
   { id: "v-s5-8", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 5", layer: "Front Row", pos: "Slot 11", producer: "Champagne Bonnet-Ponson", wine: "Brut Premier Cru", vintage: "NV", type: "Sparkling", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2030", qty: 1 },
   { id: "v-s5-9", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 5", layer: "Front Row", pos: "Slot 12", producer: "Covenant", wine: "Blanc de Blancs", vintage: "2020", type: "Sparkling", size: "750 ml", mevushal: "Mevushal", window: "2025–2030", qty: 1 },
 
-  // Shelf 6: Burgundy/Rhône Shapes, Odd Sizes & Rosé (21 btl)
+  // Shelf 6 (Middle Lower — 2–3 High Mixed): Burgundy/Rhône, Odd Sizes, Rosé & Collector Singles (58 btl)
   { id: "v-s6-1", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Front Row", pos: "Slots 1–3", producer: "Four Gates", wine: "Chardonnay", vintage: "2022", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2029", qty: 3 },
   { id: "v-s6-2", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Front Row", pos: "Slots 4–5", producer: "Kleinlerer", wine: "Skin Contact Chenin Blanc", vintage: "2024", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2028", qty: 2 },
   { id: "v-s6-3", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Front Row", pos: "Slot 6", producer: "Hajdu", wine: "Unfiltered Proprietary White Wine", vintage: "2023", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2028", qty: 1 },
@@ -361,44 +364,39 @@ const INITIAL_INVENTORY = [
   { id: "v-s6-13", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Front Row", pos: "Slot 11", producer: "Covenant Wines", wine: "RED C (Half Bottle)", vintage: "2020", type: "Red", size: "375 ml", mevushal: "Non-Mevushal", window: "2024–2028", qty: 1 },
   { id: "v-s6-14", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Back Row", pos: "Slot 9", producer: "Covenant Wines", wine: "The Cutting Edge Dry Sherry", vintage: "2021", type: "Fortified", size: "500 ml", mevushal: "Non-Mevushal", window: "2025–2035", qty: 1 },
   { id: "v-s6-15", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Back Row", pos: "Slot 10", producer: "New World Kosher", wine: "Brobdingnagian Syrah Port", vintage: "2020", type: "Fortified", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2040", qty: 1 },
+  { id: "v-s6-16", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 2 — Upper", pos: "Right", producer: "Covenant Wines", wine: "RED C", vintage: "2019", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2029", qty: 3 },
+  { id: "v-s6-17", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 2 — Upper", pos: "Center", producer: "Covenant", wine: "Merlot Black Label", vintage: "2024", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2026–2032", qty: 2 },
+  { id: "v-s6-18", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 2 — Upper", pos: "Center", producer: "Covenant", wine: "Syrah Bien Nacido Vineyard", vintage: "2020", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2031", qty: 2 },
+  { id: "v-s6-19", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 2 — Upper", pos: "Center", producer: "Herzog", wine: "Special Reserve Red Hills Cab", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2025–2032", qty: 2 },
+  { id: "v-s6-20", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 2 — Upper", pos: "Center", producer: "ESSA", wine: "Emunah Dry Red Blend", vintage: "2020", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2030", qty: 2 },
+  { id: "v-s6-21", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 2 — Upper", pos: "Center", producer: "ESSA", wine: "Malbec", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2031", qty: 2 },
+  { id: "v-s6-22", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 2 — Upper", pos: "Left", producer: "Four Gates", wine: "Cabernet Franc", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2032", qty: 2 },
+  { id: "v-s6-23", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 2 — Upper", pos: "Left", producer: "Four Gates", wine: "Malbec", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2032", qty: 2 },
+  { id: "v-s6-24", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 2 — Upper", pos: "Left", producer: "Four Gates", wine: "Petit Verdot", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2033", qty: 2 },
+  { id: "v-s6-25", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 2 — Upper", pos: "Right", producer: "Aura di Valerie", wine: "Zaffiro Toscana IGT", vintage: "2019", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2030", qty: 2 },
+  { id: "v-s6-26", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "Benhaim Family Winery", wine: "V·H·S Mythos", vintage: "2014", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2023–2029", qty: 1 },
+  { id: "v-s6-27", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "Besomim (Hajdu)", wine: "Red Wine", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2030", qty: 1 },
+  { id: "v-s6-28", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "Celler de Capçanes", wine: "Peraj Ha'abib Montsant", vintage: "2025", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2026–2031", qty: 1 },
+  { id: "v-s6-29", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "Celler de Capçanes", wine: "Peraj Ha'abib Flor de Primavera", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2034", qty: 1 },
+  { id: "v-s6-30", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "Celler de Capçanes", wine: "Flor de Primavera (Pinot Noir)", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2032", qty: 1 },
+  { id: "v-s6-31", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "Cross River (Hajdu)", wine: "One Mount Veeder Cab Sauv", vintage: "2014", type: "Red", size: "750 ml", mevushal: "Unknown / Verify", window: "2024–2032", qty: 1 },
+  { id: "v-s6-32", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "Hajdu", wine: "Petite Sirah", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2033", qty: 1 },
+  { id: "v-s6-33", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "Hajdu", wine: "Proprietary Red Wine", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2032", qty: 1 },
+  { id: "v-s6-34", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "Herzog", wine: "Special Reserve Cab (Alexander)", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2033", qty: 1 },
+  { id: "v-s6-35", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "Herzog", wine: "Special Reserve Cab (Napa Valley)", vintage: "2018", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2024–2030", qty: 1 },
+  { id: "v-s6-36", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "Hevron Heights Winery", wine: "Makhpelah Cab–Merlot (5776)", vintage: "2016", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2030", qty: 1 },
+  { id: "v-s6-37", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "La Forêt Blanche (LFB)", wine: "Talpiot Dry Red Wine", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2030", qty: 1 },
+  { id: "v-s6-38", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "Sonoma-Loeb", wine: "Dignitary Cabernet Sauvignon", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2034", qty: 1 },
+  { id: "v-s6-39", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "Vellas Père et Fils", wine: "Les Roses Noires Languedoc", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2029", qty: 1 },
+  { id: "v-s6-40", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "Yatir Winery", wine: "Yatir Forest", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2035", qty: 1 },
+  { id: "v-s6-41", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Layer 3 — Singles", pos: "Right", producer: "Yatir Winery", wine: "Yatir Forest", vintage: "2017", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2032", qty: 1 },
 
-  // Shelf 7 (2-High Stack): Domestic Reserves & Collector Singles (48 btl)
-  { id: "v-s7-1", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 2 — Top", pos: "Left", producer: "Château Lascombes", wine: "Chevalier de Lascombes", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2034", qty: 4 },
-  { id: "v-s7-2", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 2 — Top", pos: "Center", producer: "Château Larcis Jaumat", wine: "Saint-Émilion Grand Cru", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2035", qty: 3 },
-  { id: "v-s7-3", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 2 — Top", pos: "Right", producer: "Covenant Wines", wine: "RED C", vintage: "2019", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2029", qty: 3 },
-  { id: "v-s7-4", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Left", producer: "Covenant", wine: "Cabernet Sauvignon (Napa Valley)", vintage: "2020", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2034", qty: 2 },
-  { id: "v-s7-5", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Left", producer: "Covenant", wine: "Cabernet Sauvignon Solomon Lot 70", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2036", qty: 2 },
-  { id: "v-s7-6", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Left", producer: "Covenant", wine: "Cabernet Sauvignon Solomon Lot 70", vintage: "2017", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2033", qty: 1 },
-  { id: "v-s7-7", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Center", producer: "Covenant", wine: "Merlot Black Label", vintage: "2024", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2026–2032", qty: 2 },
-  { id: "v-s7-8", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Center", producer: "Covenant", wine: "Syrah Bien Nacido Vineyard", vintage: "2020", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2031", qty: 2 },
-  { id: "v-s7-9", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Center", producer: "Herzog", wine: "Special Reserve Red Hills Cab", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2025–2032", qty: 2 },
-  { id: "v-s7-10", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Center", producer: "ESSA", wine: "Emunah Dry Red Blend", vintage: "2020", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2030", qty: 2 },
-  { id: "v-s7-11", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Center", producer: "ESSA", wine: "Malbec", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2031", qty: 2 },
-  { id: "v-s7-12", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 2 — Top", pos: "Left", producer: "Four Gates", wine: "Cabernet Franc", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2032", qty: 2 },
-  { id: "v-s7-13", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 2 — Top", pos: "Left", producer: "Four Gates", wine: "Malbec", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2032", qty: 2 },
-  { id: "v-s7-14", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 2 — Top", pos: "Left", producer: "Four Gates", wine: "Petit Verdot", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2033", qty: 2 },
-  { id: "v-s7-15", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Aura di Valerie", wine: "Zaffiro Toscana IGT", vintage: "2019", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2030", qty: 2 },
-  { id: "v-s7-16", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Benhaim Family Winery", wine: "V·H·S Mythos", vintage: "2014", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2023–2029", qty: 1 },
-  { id: "v-s7-17", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Besomim (Hajdu)", wine: "Red Wine", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2030", qty: 1 },
-  { id: "v-s7-18", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Celler de Capçanes", wine: "Peraj Ha'abib Montsant", vintage: "2025", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2026–2031", qty: 1 },
-  { id: "v-s7-19", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Celler de Capçanes", wine: "Peraj Ha'abib Flor de Primavera", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2034", qty: 1 },
-  { id: "v-s7-20", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Celler de Capçanes", wine: "Flor de Primavera (Pinot Noir)", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2032", qty: 1 },
-  { id: "v-s7-21", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Cross River (Hajdu)", wine: "One Mount Veeder Cab Sauv", vintage: "2014", type: "Red", size: "750 ml", mevushal: "Unknown / Verify", window: "2024–2032", qty: 1 },
-  { id: "v-s7-22", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Hajdu", wine: "Petite Sirah", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2033", qty: 1 },
-  { id: "v-s7-23", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Hajdu", wine: "Proprietary Red Wine", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2032", qty: 1 },
-  { id: "v-s7-24", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Herzog", wine: "Special Reserve Cab (Alexander)", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2033", qty: 1 },
-  { id: "v-s7-25", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Herzog", wine: "Special Reserve Cab (Napa Valley)", vintage: "2018", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2024–2030", qty: 1 },
-  { id: "v-s7-26", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Hevron Heights Winery", wine: "Makhpelah Cab–Merlot (5776)", vintage: "2016", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2030", qty: 1 },
-  { id: "v-s7-27", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "La Forêt Blanche (LFB)", wine: "Talpiot Dry Red Wine", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2030", qty: 1 },
-  { id: "v-s7-28", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Sonoma-Loeb", wine: "Dignitary Cabernet Sauvignon", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2034", qty: 1 },
-  { id: "v-s7-29", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Vellas Père et Fils", wine: "Les Roses Noires Languedoc", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2029", qty: 1 },
-  { id: "v-s7-30", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Yatir Winery", wine: "Yatir Forest", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2035", qty: 1 },
-  { id: "v-s7-31", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Yatir Winery", wine: "Yatir Forest", vintage: "2017", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2032", qty: 1 },
-
-  // Shelf 8 (Very Bottom — Triple-Stack Deep Hold, 25 btl, Hold Until 2029–2031)
-  { id: "v-s8-1", unit: "Vinotemp", zone: "HOLD 2029–2031", shelf: "Shelf 8", layer: "Layer 3 — Top", pos: "Center", producer: "Hevron Heights Winery", wine: "Isaac's Ram Cab Sauv (5779)", vintage: "2019", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2029–2035", qty: 1, hold: true },
-  { id: "v-s8-2", unit: "Vinotemp", zone: "HOLD 2029–2031", shelf: "Shelf 8", layer: "Layer 2 — Middle", pos: "Left–Right", producer: "Hevron Heights Winery", wine: "Isaac's Ram Cab Sauv (5780)", vintage: "2020", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2029–2035", qty: 12, hold: true },
-  { id: "v-s8-3", unit: "Vinotemp", zone: "HOLD 2029–2031", shelf: "Shelf 8", layer: "Layer 1 — Base", pos: "Left–Right", producer: "Château Le Crock", wine: "Château Le Crock (Saint-Estèphe)", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2029–2038", qty: 12, hold: true },
+  // Shelf 7 (Very Bottom — 3-Row Deep Hold, 43 btl: Le Crock + Isaac's Ram + Fourcas Dupré)
+  { id: "v-s7-1", unit: "Vinotemp", zone: "HOLD 2029–2036", shelf: "Shelf 7", layer: "Layer 3 — Top (Bordeaux Hold)", pos: "Left–Right", producer: "Château Fourcas Dupré", wine: "Château Fourcas Dupré", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2027–2036", qty: 11, hold: true },
+  { id: "v-s7-2", unit: "Vinotemp", zone: "HOLD 2029–2036", shelf: "Shelf 7", layer: "Layer 3 — Top (Bordeaux Hold)", pos: "Right", producer: "Château Fourcas Dupré", wine: "Château Fourcas Dupré", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2035", qty: 7, hold: true },
+  { id: "v-s7-3", unit: "Vinotemp", zone: "HOLD 2029–2036", shelf: "Shelf 7", layer: "Layer 2 — Middle", pos: "Center", producer: "Hevron Heights Winery", wine: "Isaac's Ram Cab Sauv (5779)", vintage: "2019", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2029–2035", qty: 1, hold: true },
+  { id: "v-s7-4", unit: "Vinotemp", zone: "HOLD 2029–2036", shelf: "Shelf 7", layer: "Layer 2 — Middle", pos: "Left–Right", producer: "Hevron Heights Winery", wine: "Isaac's Ram Cab Sauv (5780)", vintage: "2020", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2029–2035", qty: 12, hold: true },
+  { id: "v-s7-5", unit: "Vinotemp", zone: "HOLD 2029–2036", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Left–Right", producer: "Château Le Crock", wine: "Château Le Crock (Saint-Estèphe)", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2029–2038", qty: 12, hold: true },
 
   // ================= U-LINE 2218WC (STAGING — 31 BTL) =================
   { id: "u-r1-1", unit: "U-Line", zone: "Ready to Drink", shelf: "Rack 1", layer: "Row", pos: "Slots 1–4", producer: "Covenant Wines", wine: "RED C", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "Now–2028", qty: 4 },
@@ -540,16 +538,15 @@ function renderVinotemp() {
   const el = document.getElementById("view-vinotemp");
   const vItems = inventory.filter(i => i.unit === "Vinotemp");
   const upperShelves = [
-    { name: "Shelf 1", sub: "Top • 3-High Nested Stack • Fourcas Dupré & Napa Cab", open: true },
+    { name: "Shelf 1", sub: "Top Hold • Napa Reserve Cab, Solomon Lot 70, Lascombes & Larcis Jaumat", open: true, hold: true },
     { name: "Shelf 2", sub: "3-High Nested Stack • Covenant Israel Aging", open: false },
     { name: "Shelf 3", sub: "3-High Nested Stack • Mensch Zin & RED C", open: false },
     { name: "Shelf 4", sub: "Above Panel • 2–3 High • Rhône, Zin & Amarone", open: false }
   ];
   const lowerShelves = [
     { name: "Shelf 5", sub: "Below Panel • Whites & Sparkling", open: false },
-    { name: "Shelf 6", sub: "Burgundy/Rhône Shapes, Odd Sizes & Rosé", open: false },
-    { name: "Shelf 7", sub: "2-High Stack • Domestic Reserves & Singles", open: false },
-    { name: "Shelf 8", sub: "Bottom Triple-Stack Deep Hold (Untouched 2029–2031)", open: true, hold: true }
+    { name: "Shelf 6", sub: "2–3 High Mixed • Burgundy/Rhône, Odd Sizes & Singles", open: false },
+    { name: "Shelf 7", sub: "Bottom 3-Row Deep Hold (Le Crock • Isaac's Ram • Fourcas Dupré)", open: true, hold: true }
   ];
 
   const upperTotal = sumQty(vItems.filter(i => upperShelves.some(s => s.name === i.shelf)));
@@ -557,13 +554,13 @@ function renderVinotemp() {
 
   el.innerHTML = `
     <div class="cap-box">
-      <div class="cap-row"><span>Vinotemp EL-300GFEB-L (8 Shelves)</span><span>${upperTotal + lowerTotal} / 253+ btl</span></div>
-      <div class="cap-track"><div class="cap-fill" style="width:${Math.min(100, ((upperTotal + lowerTotal) / 253) * 100)}%"></div></div>
+      <div class="cap-row"><span>Vinotemp EL-300GFEB-L (7 Shelves)</span><span>${upperTotal + lowerTotal} / 254 btl</span></div>
+      <div class="cap-track"><div class="cap-fill" style="width:${Math.min(100, ((upperTotal + lowerTotal) / 254) * 100)}%"></div></div>
     </div>
     <div class="zone-banner"><span>Upper Zone — 4 Stacked Shelves</span><span>${upperTotal} btl</span></div>
-    ${upperShelves.map(s => renderShelfCard("Vinotemp", s.name, s.sub, vItems.filter(i => i.shelf === s.name), false, s.open)).join("")}
+    ${upperShelves.map(s => renderShelfCard("Vinotemp", s.name, s.sub, vItems.filter(i => i.shelf === s.name), !!s.hold, s.open)).join("")}
     <div class="zone-banner control-panel"><span>🌡️ UPPER 55°</span><span>•</span><span>LOWER 54°</span></div>
-    <div class="zone-banner"><span>Lower Zone — 4 Shelves (incl. Deep Hold)</span><span>${lowerTotal} btl</span></div>
+    <div class="zone-banner"><span>Lower Zone — 3 Shelves (incl. 3-Row Deep Hold)</span><span>${lowerTotal} btl</span></div>
     ${lowerShelves.map(s => renderShelfCard("Vinotemp", s.name, s.sub, vItems.filter(i => i.shelf === s.name), !!s.hold, s.open)).join("")}
   `;
 }
@@ -710,7 +707,7 @@ document.getElementById("exportCsvBtn").addEventListener("click", () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "kosher_wine_cellar_8shelf_export.csv";
+  a.download = "kosher_wine_cellar_7shelf_export.csv";
   a.click();
   URL.revokeObjectURL(url);
 });
@@ -726,8 +723,6 @@ renderAll();
   (function () {
     const LAST_EXPORT_KEY = "kosher_cellar_last_export_ts";
     const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
-
-    // Reset the 30-day clock whenever the Export CSV button is tapped
     const exportBtn = document.getElementById("exportCsvBtn");
     if (exportBtn) {
       exportBtn.addEventListener("click", () => {
@@ -736,8 +731,6 @@ renderAll();
         if (b) b.remove();
       });
     }
-
-    // Check if it has been 30+ days since the last backup
     let last = 0;
     try { last = Number(localStorage.getItem(LAST_EXPORT_KEY) || 0); } catch (e) {}
     if (!last || (Date.now() - last) >= THIRTY_DAYS_MS) {
@@ -753,10 +746,8 @@ renderAll();
         `<button id="remExportNow" style="background:#d4af37;color:#0f0d0c;border:none;border-radius:8px;padding:5px 9px;font-weight:700;cursor:pointer;">Save CSV</button>` +
         `<button id="remDismiss" style="background:none;color:#a69990;border:1px solid #332b27;border-radius:8px;padding:5px 8px;cursor:pointer;">Later</button>` +
         `</div>`;
-
       const main = document.querySelector("main");
       if (main) main.prepend(banner);
-
       document.getElementById("remExportNow").addEventListener("click", () => {
         if (exportBtn) exportBtn.click();
       });
