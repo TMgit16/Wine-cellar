@@ -184,10 +184,7 @@
     color: var(--gold); background: rgba(212,175,55,0.12); border: 1px solid rgba(212,175,55,0.35);
     border-radius: 6px; padding: 2px 6px;
   }
-  .slot-grid.expanded-bottles {
-    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-    gap: 5px;
-  }
+
   .slot-tile.single-bottle-tile {
     padding: 6px 7px;
     min-height: 68px;
@@ -203,6 +200,14 @@
   }
   .row-overflow-note {
     font-size: 0.66rem; color: var(--gold); margin-top: 5px;
+  }
+  .row-label {
+    font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--muted); margin: 6px 0 3px; display: flex; justify-content: space-between;
+  }
+  .slot-grid.expanded-bottles {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 5px;
   }
   .toast-banner {
     position: fixed; left: 14px; right: 14px; bottom: calc(var(--nav-h) + 12px); z-index: 120;
@@ -428,7 +433,7 @@
 <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
 <script>
-const STORAGE_KEY = "kosher_cellar_7shelf_v12";
+const STORAGE_KEY = "kosher_cellar_7shelf_v13";
 
 const MOVE_DESTINATIONS = [
   { unit: "Vinotemp", shelf: "Shelf 1", zone: "HOLD (Top Shelf)", hold: true },
@@ -886,19 +891,31 @@ function renderShelfCard(unit, shelfName, subtitle, items, isHold = false, defau
       }
     });
 
-    const rows = [];
-    for (let i = 0; i < expandedTiles.length; i += MAX_SLOTS_PER_ROW) {
-      rows.push(expandedTiles.slice(i, i + MAX_SLOTS_PER_ROW));
-    }
-    const overflowNote = rows.length > 1
-      ? `<div class="row-overflow-note">Max 8 slots/row — split into ${rows.length} rows (${expandedTiles.length} bottles)</div>`
+    // Group into Back Row & Front Row (max 2 rows per layer, max 8 slots/row)
+    const backItems = [];
+    const frontItems = [];
+    expandedTiles.forEach((entry, idx) => {
+      const p = (entry.item.pos || "").toLowerCase();
+      if (p.includes("back")) backItems.push(entry);
+      else if (p.includes("front")) frontItems.push(entry);
+      else if (idx < MAX_SLOTS_PER_ROW) backItems.push(entry);
+      else frontItems.push(entry);
+    });
+
+    const rowSections = [];
+    if (backItems.length > 0) rowSections.push({ label: "Back Row", tiles: backItems.slice(0, MAX_SLOTS_PER_ROW), overflow: Math.max(0, backItems.length - MAX_SLOTS_PER_ROW) });
+    if (frontItems.length > 0) rowSections.push({ label: "Front Row", tiles: frontItems.slice(0, MAX_SLOTS_PER_ROW), overflow: Math.max(0, frontItems.length - MAX_SLOTS_PER_ROW) });
+    const totalOverflow = rowSections.reduce((s, r) => s + r.overflow, 0);
+    const overflowNote = totalOverflow > 0
+      ? `<div class="row-overflow-note">Max 2 rows × 8 slots (16/layer) — ${totalOverflow} bottle(s) exceed this layer</div>`
       : "";
 
     return `
-      <div class="layer-label"><span>${layerName}</span><span>${expandedTiles.length} btl · max 8/row</span></div>
-      ${rows.map((rowTiles, rIdx) => `
-        <div class="slot-grid expanded-bottles" style="${rIdx > 0 ? "margin-top:6px;" : ""}">
-          ${rowTiles.map(({ item, bottleNum, totalInLot }) => `
+      <div class="layer-label"><span>${layerName}</span><span>${expandedTiles.length} btl · max 2 rows × 8</span></div>
+      ${rowSections.map(sec => `
+        <div class="row-label"><span>${sec.label}</span><span>${sec.tiles.length} / 8 slots</span></div>
+        <div class="slot-grid expanded-bottles">
+          ${sec.tiles.map(({ item, bottleNum, totalInLot }) => `
             <div class="slot-tile single-bottle-tile ${typeClass(item.type)} ${item.hold ? "hold-tile" : ""} ${matchesQuery(item, q) ? "match-glow" : ""}"
                  draggable="true"
                  ondragstart="onTileDragStart(event, '${item.id}')"
