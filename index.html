@@ -433,16 +433,16 @@
 <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
 <script>
-const STORAGE_KEY = "kosher_cellar_7shelf_v14";
+const STORAGE_KEY = "kosher_cellar_7shelf_v15";
 
 const MOVE_DESTINATIONS = [
-  { unit: "Vinotemp", shelf: "Shelf 1", zone: "HOLD (Top Shelf)", hold: true },
-  { unit: "Vinotemp", shelf: "Shelf 2", zone: "Upper Zone (55°)", hold: false },
-  { unit: "Vinotemp", shelf: "Shelf 3", zone: "Upper Zone (55°)", hold: false },
-  { unit: "Vinotemp", shelf: "Shelf 4", zone: "Upper Zone (55°)", hold: false },
-  { unit: "Vinotemp", shelf: "Shelf 5", zone: "Lower Zone (54°)", hold: false },
-  { unit: "Vinotemp", shelf: "Shelf 6", zone: "Lower Zone (54°)", hold: false },
-  { unit: "Vinotemp", shelf: "Shelf 7", zone: "Lower Zone (54°) — Top Grab Row", hold: false },
+  { unit: "Vinotemp", shelf: "Shelf 1", zone: "Upper Zone (40–56°F) — Whites / Sparkling", hold: false },
+  { unit: "Vinotemp", shelf: "Shelf 2", zone: "Upper Zone (40–56°F) — Rosé / Whites / Odd Sizes", hold: false },
+  { unit: "Vinotemp", shelf: "Shelf 3", zone: "Upper Zone (40–56°F) — Buffer / Overflow", hold: false },
+  { unit: "Vinotemp", shelf: "Shelf 4", zone: "Upper Zone (40–56°F) — Buffer / Overflow", hold: false },
+  { unit: "Vinotemp", shelf: "Shelf 5", zone: "Lower Zone (54–65°F) — Core Reds", hold: false },
+  { unit: "Vinotemp", shelf: "Shelf 6", zone: "Lower Zone (54–65°F) — Reds & Reserves", hold: false },
+  { unit: "Vinotemp", shelf: "Shelf 7", zone: "Lower Zone (54–65°F) — Deep Hold & Collector Singles", hold: true },
   { unit: "U-Line", shelf: "Rack 1", zone: "Ready to Drink", hold: false },
   { unit: "U-Line", shelf: "Rack 2", zone: "Ready to Drink", hold: false },
   { unit: "U-Line", shelf: "Rack 3", zone: "Ready to Drink", hold: false },
@@ -974,15 +974,15 @@ function renderVinotemp() {
   const el = document.getElementById("view-vinotemp");
   const vItems = inventory.filter(i => i.unit === "Vinotemp");
   const upperShelves = [
-    { name: "Shelf 1", sub: "Top Hold • Napa Reserve Cab, Solomon Lot 70, Lascombes & Larcis Jaumat", open: true, hold: true },
-    { name: "Shelf 2", sub: "3-High Nested Stack • Covenant Israel Aging", open: false },
-    { name: "Shelf 3", sub: "3-High Nested Stack • Mensch Zin & RED C", open: false },
-    { name: "Shelf 4", sub: "Above Panel • 2–3 High • Rhône, Zin & Amarone", open: false }
+    { name: "Shelf 1", sub: "Upper Zone (40–56°F) • Best for Whites, Sparkling & Rosé", open: true, hold: false },
+    { name: "Shelf 2", sub: "Upper Zone (40–56°F) • Whites, Rosé & Buffer Overflow", open: false },
+    { name: "Shelf 3", sub: "Upper Zone (40–56°F) • Buffer / Overflow", open: false },
+    { name: "Shelf 4", sub: "Above Panel (40–56°F) • Buffer / Overflow", open: false }
   ];
   const lowerShelves = [
-    { name: "Shelf 5", sub: "Below Panel • Whites & Sparkling", open: false },
-    { name: "Shelf 6", sub: "2-Tier Mixed • Burgundy/Rhône, Odd Sizes, Rosé & Reserves", open: false },
-    { name: "Shelf 7", sub: "Top Grab Row (16 Singles) + 3-Row Deep Hold (Le Crock • Isaac's Ram • Fourcas Dupré)", open: true, hold: true }
+    { name: "Shelf 5", sub: "Below Panel (54–65°F) • Core Reds & Daily Aging", open: false },
+    { name: "Shelf 6", sub: "Lower Zone (54–65°F) • Reds & Reserve Stack", open: false },
+    { name: "Shelf 7", sub: "Lower Zone (54–65°F) • Top Grab Row + 3-Row Deep Hold (Le Crock • Isaac's Ram • Fourcas Dupré)", open: true, hold: true }
   ];
 
   const upperTotal = sumQty(vItems.filter(i => upperShelves.some(s => s.name === i.shelf)));
@@ -999,10 +999,10 @@ function renderVinotemp() {
       </button>
       <span class="drag-hint" style="margin:0;">Viewing from front (L → R) • Tap to move</span>
     </div>
-    <div class="zone-banner"><span>Upper Zone — 4 Stacked Shelves</span><span>${upperTotal} btl</span></div>
+    <div class="zone-banner"><span>Upper Zone (40–56°F) — Whites, Sparkling &amp; Rosé</span><span>${upperTotal} btl</span></div>
     ${upperShelves.map(s => renderShelfCard("Vinotemp", s.name, s.sub, vItems.filter(i => i.shelf === s.name), !!s.hold, s.open)).join("")}
-    <div class="zone-banner control-panel"><span>🌡️ UPPER 55°</span><span>•</span><span>LOWER 54°</span></div>
-    <div class="zone-banner"><span>Lower Zone — 3 Shelves (incl. 3-Row Deep Hold + Grab Row)</span><span>${lowerTotal} btl</span></div>
+    <div class="zone-banner control-panel"><span>🌡️ UPPER 40–56°F (WHITES/SPARKLING)</span><span>•</span><span>LOWER 54–65°F (REDS/HOLD)</span></div>
+    <div class="zone-banner"><span>Lower Zone (54–65°F) — Red Wines &amp; Cellar Aging</span><span>${lowerTotal} btl</span></div>
     ${lowerShelves.map(s => renderShelfCard("Vinotemp", s.name, s.sub, vItems.filter(i => i.shelf === s.name), !!s.hold, s.open)).join("")}
   `;
 }
