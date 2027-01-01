@@ -433,7 +433,7 @@
 <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
 <script>
-const STORAGE_KEY = "kosher_cellar_7shelf_v13";
+const STORAGE_KEY = "kosher_cellar_7shelf_v14";
 
 const MOVE_DESTINATIONS = [
   { unit: "Vinotemp", shelf: "Shelf 1", zone: "HOLD (Top Shelf)", hold: true },
@@ -753,14 +753,19 @@ function moveBottles(itemId, destUnit, destShelf, destLayer, destPos, moveAmount
     });
   }
 
-  item.qty -= qtyToMove;
-  if (item.qty <= 0) {
-    inventory.splice(idx, 1);
+  // Re-find index in case anything shifted, then decrement/remove
+  const srcIdx = inventory.findIndex(i => i.id === itemId);
+  if (srcIdx !== -1) {
+    inventory[srcIdx].qty -= qtyToMove;
+    if (inventory[srcIdx].qty <= 0) {
+      inventory.splice(srcIdx, 1);
+    }
   }
   openShelves.add(`${destMeta.unit}-${destMeta.shelf}`);
   saveInventory();
   renderAll();
   showToast(`Moved ${qtyToMove}× ${item.vintage} ${item.producer} → ${destMeta.unit} · ${destMeta.shelf} · ${finalLayer} · ${finalPos}`);
+  return true;
 }
 
 function renderHeaderTotal() {
@@ -902,18 +907,25 @@ function renderShelfCard(unit, shelfName, subtitle, items, isHold = false, defau
       else frontItems.push(entry);
     });
 
+    const overflowPool = [];
+    const backDisplay = backItems.slice(0, MAX_SLOTS_PER_ROW);
+    if (backItems.length > MAX_SLOTS_PER_ROW) overflowPool.push(...backItems.slice(MAX_SLOTS_PER_ROW));
+    const frontDisplay = frontItems.slice(0, MAX_SLOTS_PER_ROW);
+    if (frontItems.length > MAX_SLOTS_PER_ROW) overflowPool.push(...frontItems.slice(MAX_SLOTS_PER_ROW));
+
     const rowSections = [];
-    if (backItems.length > 0) rowSections.push({ label: "Back Row", tiles: backItems.slice(0, MAX_SLOTS_PER_ROW), overflow: Math.max(0, backItems.length - MAX_SLOTS_PER_ROW) });
-    if (frontItems.length > 0) rowSections.push({ label: "Front Row", tiles: frontItems.slice(0, MAX_SLOTS_PER_ROW), overflow: Math.max(0, frontItems.length - MAX_SLOTS_PER_ROW) });
-    const totalOverflow = rowSections.reduce((s, r) => s + r.overflow, 0);
-    const overflowNote = totalOverflow > 0
-      ? `<div class="row-overflow-note">Max 2 rows × 8 slots (16/layer) — ${totalOverflow} bottle(s) exceed this layer</div>`
+    if (backDisplay.length > 0) rowSections.push({ label: "Back Row", tiles: backDisplay, max: MAX_SLOTS_PER_ROW });
+    if (frontDisplay.length > 0) rowSections.push({ label: "Front Row", tiles: frontDisplay, max: MAX_SLOTS_PER_ROW });
+    if (overflowPool.length > 0) rowSections.push({ label: "Overflow (Reassign Row/Layer)", tiles: overflowPool, max: overflowPool.length });
+
+    const overflowNote = overflowPool.length > 0
+      ? `<div class="row-overflow-note">⚠ ${overflowPool.length} bottle(s) exceed 2 rows × 8 slots (16/layer) — still shown above so nothing is lost. Tap any tile to move.</div>`
       : "";
 
     return `
       <div class="layer-label"><span>${layerName}</span><span>${expandedTiles.length} btl · max 2 rows × 8</span></div>
       ${rowSections.map(sec => `
-        <div class="row-label"><span>${sec.label}</span><span>${sec.tiles.length} / 8 slots</span></div>
+        <div class="row-label"><span>${sec.label}</span><span>${sec.tiles.length} / ${sec.max} slots</span></div>
         <div class="slot-grid expanded-bottles">
           ${sec.tiles.map(({ item, bottleNum, totalInLot }) => `
             <div class="slot-tile single-bottle-tile ${typeClass(item.type)} ${item.hold ? "hold-tile" : ""} ${matchesQuery(item, q) ? "match-glow" : ""}"
@@ -1147,17 +1159,24 @@ moveTargetEl.addEventListener("change", onMoveTargetChange);
 moveTargetEl.addEventListener("input", onMoveTargetChange);
 document.getElementById("btnMove").addEventListener("click", () => {
   const val = document.getElementById("moveTarget").value;
-  if (!val || !currentItemId) return;
+  if (!val || !currentItemId) {
+    showToast("Select a destination shelf first.");
+    return;
+  }
   const [destUnit, destShelf] = val.split("|");
-  const destLayer = document.getElementById("moveLayer").value;
-  const destPos = document.getElementById("movePos").value;
-  const amt = parseInt(document.getElementById("moveQty").value, 10) || 1;
-  moveBottles(currentItemId, destUnit, destShelf, destLayer, destPos, amt);
-  closeSheet();
-  const targetTab = destUnit === "Vinotemp" ? "vinotemp" : (destUnit === "U-Line" ? "uline" : "garage");
-  switchTab(targetTab);
-  const card = document.querySelector(`[data-shelf-key="${destUnit}-${destShelf}"]`);
-  if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  const layerEl = document.getElementById("moveLayer");
+  const destLayer = (layerEl && layerEl.value) ? layerEl.value : (getLayersForDestination(destUnit, destShelf)[0] || "Layer 1 — Base");
+  const posEl = document.getElementById("movePos");
+  const destPos = (posEl && posEl.value) ? posEl.value : "Front Row";
+  const amt = Math.max(1, parseInt(document.getElementById("moveQty").value, 10) || 1);
+  const moved = moveBottles(currentItemId, destUnit, destShelf, destLayer, destPos, amt);
+  if (moved) {
+    closeSheet();
+    const targetTab = destUnit === "Vinotemp" ? "vinotemp" : (destUnit === "U-Line" ? "uline" : "garage");
+    switchTab(targetTab);
+    const card = document.querySelector(`[data-shelf-key="${destUnit}-${destShelf}"]`);
+    if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
 });
 
 document.querySelectorAll(".nav-btn").forEach(btn => {
