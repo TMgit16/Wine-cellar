@@ -260,6 +260,13 @@
   .move-row {
     display: grid; grid-template-columns: 1fr 90px; gap: 8px; margin-bottom: 8px;
   }
+  .move-row-full {
+    margin-bottom: 8px;
+  }
+  .move-label {
+    font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.4px; color: var(--muted); margin-bottom: 4px; display: block;
+  }
   .move-select, .move-qty-input {
     width: 100%; background: var(--surface); color: var(--text);
     border: 1px solid var(--border); border-radius: 10px;
@@ -336,9 +343,19 @@
   </div>
   <div class="move-box">
     <div class="move-title">⇄ Move Some or All Bottles</div>
-    <div class="move-row">
+    <div class="move-row-full">
+      <label class="move-label" for="moveTarget">Destination Shelf / Rack</label>
       <select id="moveTarget" class="move-select"></select>
-      <input id="moveQty" class="move-qty-input" type="number" min="1" value="1" aria-label="Quantity to move">
+    </div>
+    <div class="move-row">
+      <div>
+        <label class="move-label" for="moveLayer">Layer / Row</label>
+        <select id="moveLayer" class="move-select"></select>
+      </div>
+      <div>
+        <label class="move-label" for="moveQty">Qty</label>
+        <input id="moveQty" class="move-qty-input" type="number" min="1" value="1" aria-label="Quantity to move">
+      </div>
     </div>
     <button id="btnMove" class="btn-move">Move Bottles</button>
   </div>
@@ -346,7 +363,7 @@
 </div>
 
 <script>
-const STORAGE_KEY = "kosher_cellar_7shelf_v4";
+const STORAGE_KEY = "kosher_cellar_7shelf_v5";
 
 const MOVE_DESTINATIONS = [
   { unit: "Vinotemp", shelf: "Shelf 1", zone: "HOLD (Top Shelf)", hold: true },
@@ -365,6 +382,49 @@ const MOVE_DESTINATIONS = [
   { unit: "U-Line", shelf: "Rack 7", zone: "Ready to Drink", hold: false },
   { unit: "Garage", shelf: "Shipper Box 1", zone: "Spring Rotation", hold: false }
 ];
+
+const DEFAULT_LAYERS = {
+  "Vinotemp|Shelf 1": ["Layer 3 — Top", "Layer 2 — Top", "Layer 1 — Base"],
+  "Vinotemp|Shelf 2": ["Layer 3 — Top", "Layer 2 — Middle", "Layer 1 — Base"],
+  "Vinotemp|Shelf 3": ["Layer 3 — Top", "Layer 2 — Middle", "Layer 1 — Base"],
+  "Vinotemp|Shelf 4": ["Layer 3 — Top", "Layer 2 — Middle", "Layer 1 — Base"],
+  "Vinotemp|Shelf 5": ["Front Row", "Back Row"],
+  "Vinotemp|Shelf 6": ["Front Row", "Back Row", "Layer 2 — Reserve Stack"],
+  "Vinotemp|Shelf 7": [
+    "Layer 4 — Top (Accessible Collector Singles)",
+    "Layer 3 — Deep Hold (Bordeaux)",
+    "Layer 2 — Middle (Deep Hold)",
+    "Layer 1 — Base (Deep Hold)"
+  ],
+  "U-Line|Rack 1": ["Row"],
+  "U-Line|Rack 2": ["Row"],
+  "U-Line|Rack 3": ["Row"],
+  "U-Line|Rack 4": ["Row"],
+  "U-Line|Rack 5": ["Row"],
+  "U-Line|Rack 6": ["Row"],
+  "U-Line|Rack 7": ["Row"],
+  "Garage|Shipper Box 1": ["Slots 1–6", "Slots 7–10", "Slots 11–14"]
+};
+
+function getLayersForDestination(unit, shelf) {
+  const key = `${unit}|${shelf}`;
+  const set = new Set(DEFAULT_LAYERS[key] || []);
+  inventory.forEach(i => {
+    if (i.unit === unit && i.shelf === shelf && i.layer) {
+      set.add(i.layer);
+    }
+  });
+  if (set.size === 0) set.add("Row");
+  return Array.from(set);
+}
+
+function populateMoveLayers(destUnit, destShelf, preferredLayer) {
+  const layerSelect = document.getElementById("moveLayer");
+  const layers = getLayersForDestination(destUnit, destShelf);
+  layerSelect.innerHTML = layers.map(l =>
+    `<option value="${l}" ${l === preferredLayer ? "selected" : ""}>${l}</option>`
+  ).join("");
+}
 
 // Master Inventory mapped to the real 7-shelf (4 Upper / 3 Lower) Vinotemp EL-300GFEB-L layout
 const INITIAL_INVENTORY = [
@@ -513,7 +573,7 @@ function sumQty(items) {
   return items.reduce((acc, i) => acc + (Number(i.qty) || 0), 0);
 }
 
-function moveBottles(itemId, destUnit, destShelf, moveAmount) {
+function moveBottles(itemId, destUnit, destShelf, destLayer, moveAmount) {
   const idx = inventory.findIndex(i => i.id === itemId);
   if (idx === -1) return;
   const item = inventory[idx];
@@ -523,15 +583,17 @@ function moveBottles(itemId, destUnit, destShelf, moveAmount) {
   const destMeta = MOVE_DESTINATIONS.find(d => d.unit === destUnit && d.shelf === destShelf) || {
     unit: destUnit, shelf: destShelf, zone: destShelf, hold: false
   };
+  const finalLayer = destLayer || (getLayersForDestination(destMeta.unit, destMeta.shelf)[0] || "Row");
 
-  // No-op if same unit & shelf
-  if (item.unit === destMeta.unit && item.shelf === destMeta.shelf) return;
+  // No-op only if same unit, same shelf, AND same layer
+  if (item.unit === destMeta.unit && item.shelf === destMeta.shelf && item.layer === finalLayer) return;
 
-  // Check if matching entry already exists on destination shelf (merge neatly)
+  // Merge if matching entry already exists on destination shelf + layer
   const existing = inventory.find(i =>
     i.id !== item.id &&
     i.unit === destMeta.unit &&
     i.shelf === destMeta.shelf &&
+    i.layer === finalLayer &&
     i.producer === item.producer &&
     i.wine === item.wine &&
     i.vintage === item.vintage &&
@@ -546,7 +608,7 @@ function moveBottles(itemId, destUnit, destShelf, moveAmount) {
       unit: destMeta.unit,
       zone: destMeta.zone,
       shelf: destMeta.shelf,
-      layer: "Moved",
+      layer: finalLayer,
       pos: "Flexible",
       producer: item.producer,
       wine: item.wine,
@@ -628,8 +690,9 @@ window.onShelfDrop = function(e, destUnit, destShelf) {
   if (!id) return;
   const item = inventory.find(i => i.id === id);
   if (!item) return;
-  // Drag-and-drop moves all bottles of that widget cleanly
-  moveBottles(id, destUnit, destShelf, item.qty);
+  // Drag-and-drop moves all bottles to the top layer of the destination shelf
+  const defaultLayer = getLayersForDestination(destUnit, destShelf)[0] || "Row";
+  moveBottles(id, destUnit, destShelf, defaultLayer, item.qty);
   draggedItemId = null;
 };
 
@@ -809,12 +872,16 @@ window.openSheet = function(id) {
     <div class="sheet-stat"><div class="sheet-stat-lbl">Zone</div><div class="sheet-stat-val">${item.zone}</div></div>
   `;
 
-  // Populate Move dropdown excluding current location
+  // Populate Move dropdown (including current shelf so you can move between layers)
   const select = document.getElementById("moveTarget");
   select.innerHTML = MOVE_DESTINATIONS
-    .filter(d => !(d.unit === item.unit && d.shelf === item.shelf))
-    .map(d => `<option value="${d.unit}|${d.shelf}">${d.unit} • ${d.shelf}</option>`)
+    .map(d => {
+      const selected = (d.unit === item.unit && d.shelf === item.shelf) ? "selected" : "";
+      const tag = (d.unit === item.unit && d.shelf === item.shelf) ? " (current)" : "";
+      return `<option value="${d.unit}|${d.shelf}" ${selected}>${d.unit} • ${d.shelf}${tag}</option>`;
+    })
     .join("");
+  populateMoveLayers(item.unit, item.shelf, item.layer);
   const moveQtyInput = document.getElementById("moveQty");
   moveQtyInput.max = item.qty;
   moveQtyInput.value = item.qty;
@@ -847,12 +914,17 @@ document.getElementById("btnRestock").addEventListener("click", () => {
   document.getElementById("moveQty").max = item.qty;
   renderAll();
 });
+document.getElementById("moveTarget").addEventListener("change", (e) => {
+  const [destUnit, destShelf] = e.target.value.split("|");
+  populateMoveLayers(destUnit, destShelf);
+});
 document.getElementById("btnMove").addEventListener("click", () => {
   const val = document.getElementById("moveTarget").value;
   if (!val || !currentItemId) return;
   const [destUnit, destShelf] = val.split("|");
+  const destLayer = document.getElementById("moveLayer").value;
   const amt = parseInt(document.getElementById("moveQty").value, 10) || 1;
-  moveBottles(currentItemId, destUnit, destShelf, amt);
+  moveBottles(currentItemId, destUnit, destShelf, destLayer, amt);
   closeSheet();
 });
 
