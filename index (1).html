@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#722f37">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Kosher Wine Cellar Mapper</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #0f0d0c;
+    --surface: #1a1614;
+    --surface-2: #241f1c;
+    --border: #332b27;
+    --wine: #722f37;
+    --wine-light: #9e434e;
+    --gold: #d4af37;
+    --gold-dim: rgba(212, 175, 55, 0.16);
+    --text: #f5efe9;
+    --muted: #a69990;
+    --ok: #5c9e6f;
+    --nav-h: 64px;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(var(--nav-h) + 20px);
+  }
+  /* Sticky Top Header */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(15, 13, 12, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px 10px;
+  }
+  .header-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .brand { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.2px; display: flex; align-items: center; gap: 8px; }
+  .total-pill {
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--gold); font-size: 0.78rem; font-weight: 700;
+    padding: 4px 10px; border-radius: 999px;
+  }
+  .search-wrap { position: relative; }
+  #globalSearch {
+    width: 100%; background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 36px 10px 12px; font-size: 0.95rem; outline: none;
+  }
+  #globalSearch:focus { border-color: var(--gold); }
+  #clearSearch {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--muted); font-size: 1.1rem;
+    padding: 4px; display: none; cursor: pointer;
+  }
+  #jumpChips {
+    display: flex; gap: 6px; overflow-x: auto; padding-top: 8px;
+    scrollbar-width: none;
+  }
+  #jumpChips::-webkit-scrollbar { display: none; }
+  .jump-chip {
+    flex: 0 0 auto;
+    background: var(--gold-dim); border: 1px solid var(--gold);
+    color: var(--gold); font-size: 0.72rem; font-weight: 600;
+    padding: 4px 9px; border-radius: 999px; cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* Views */
+  main { padding: 12px 14px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .zone-banner {
+    display: flex; align-items: center; justify-content: space-between;
+    background: linear-gradient(90deg, rgba(114,47,55,0.38), rgba(26,22,20,0.9));
+    border: 1px solid var(--border); border-left: 4px solid var(--wine-light);
+    border-radius: 10px; padding: 9px 12px; margin: 14px 0 8px;
+    font-size: 0.8rem; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+  }
+  .zone-banner.control-panel {
+    background: #14171c; border-color: #2c3e50; border-left: 4px solid #38bdf8;
+    color: #bae6fd; justify-content: center; gap: 18px; letter-spacing: 1px;
+  }
+  .zone-banner.hold {
+    background: linear-gradient(90deg, rgba(212,175,55,0.22), rgba(26,22,20,0.95));
+    border-left-color: var(--gold); color: var(--gold);
+  }
+  .zone-banner.spring {
+    background: linear-gradient(90deg, rgba(92,158,111,0.24), rgba(26,22,20,0.95));
+    border-left-color: var(--ok); color: #a7f3d0;
+  }
+
+  /* Shelf Accordions */
+  .shelf-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); margin-bottom: 10px; overflow: hidden;
+  }
+  .shelf-card.hold-card { border-color: rgba(212,175,55,0.55); }
+  .shelf-header {
+    width: 100%; background: none; border: none; color: var(--text);
+    padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
+    text-align: left; cursor: pointer;
+  }
+  .shelf-title { font-weight: 700; font-size: 0.94rem; }
+  .shelf-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .shelf-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .badge-count {
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text); font-size: 0.75rem; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px;
+  }
+  .hold-card .badge-count { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
+  .chevron { color: var(--muted); font-size: 0.9rem; transition: transform 0.2s; }
+  .shelf-card.open .chevron { transform: rotate(180deg); }
+  .shelf-body { display: none; padding: 0 12px 12px; border-top: 1px solid var(--border); }
+  .shelf-card.open .shelf-body { display: block; }
+
+  /* Layer / Row Grid */
+  .layer-label {
+    font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+    color: var(--muted); margin: 10px 0 6px; display: flex; justify-content: space-between;
+  }
+  .slot-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 7px;
+  }
+  .slot-tile {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 9px; cursor: pointer;
+    transition: transform 0.12s, border-color 0.2s;
+  }
+  .slot-tile:active { transform: scale(0.98); }
+  .slot-tile.type-red { border-left: 3px solid var(--wine-light); }
+  .slot-tile.type-white { border-left: 3px solid #e5d8a6; }
+  .slot-tile.type-rose { border-left: 3px solid #e38ca6; }
+  .slot-tile.type-sparkling { border-left: 3px solid #93c5fd; }
+  .slot-tile.type-fortified { border-left: 3px solid #d97706; }
+  .slot-tile.hold-tile { border-color: rgba(212,175,55,0.5); background: rgba(212,175,55,0.08); }
+  .slot-tile.match-glow {
+    border-color: var(--gold) !important;
+    box-shadow: 0 0 0 2px var(--gold), 0 0 14px rgba(212,175,55,0.55);
+    animation: pulseGlow 1.3s ease-in-out infinite alternate;
+  }
+  @keyframes pulseGlow {
+    from { box-shadow: 0 0 0 1px var(--gold), 0 0 6px rgba(212,175,55,0.4); }
+    to { box-shadow: 0 0 0 2px var(--gold), 0 0 16px rgba(212,175,55,0.8); }
+  }
+  .tile-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 3px; }
+  .tile-qty { font-weight: 800; font-size: 0.78rem; color: var(--gold); }
+  .tile-pos { font-size: 0.65rem; color: var(--muted); }
+  .tile-name { font-size: 0.78rem; font-weight: 600; line-height: 1.25; }
+  .tile-meta { font-size: 0.68rem; color: var(--muted); margin-top: 3px; }
+
+  /* Capacity Bar */
+  .cap-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px 14px; margin-bottom: 12px;
+  }
+  .cap-row { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; margin-bottom: 6px; }
+  .cap-track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .cap-fill { height: 100%; background: linear-gradient(90deg, var(--wine), var(--gold)); border-radius: 999px; transition: width 0.25s; }
+
+  /* List Tab */
+  .list-controls { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 6px; scrollbar-width: none; }
+  .list-controls::-webkit-scrollbar { display: none; }
+  .filter-chip {
+    flex: 0 0 auto; background: var(--surface); border: 1px solid var(--border);
+    color: var(--muted); font-size: 0.75rem; font-weight: 600;
+    padding: 6px 11px; border-radius: 999px; cursor: pointer;
+  }
+  .filter-chip.active { background: var(--wine); border-color: var(--wine-light); color: var(--text); }
+  .btn-export {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--gold);
+    color: var(--gold); font-weight: 700; font-size: 0.85rem;
+    padding: 10px; border-radius: 10px; margin-bottom: 10px; cursor: pointer;
+  }
+  .list-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer;
+  }
+  .list-item-qty {
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--gold); font-weight: 800; font-size: 0.92rem;
+    min-width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+
+  /* Bottom Navigation */
+  nav.bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-h);
+    background: rgba(20, 17, 15, 0.97); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr); z-index: 60;
+  }
+  .nav-btn {
+    background: none; border: none; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-size: 0.7rem; font-weight: 600; cursor: pointer;
+  }
+  .nav-btn .ico { font-size: 1.2rem; }
+  .nav-btn.active { color: var(--gold); }
+
+  /* Bottom Sheet Modal */
+  #modalBackdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 90;
+  }
+  #modalBackdrop.open { display: block; }
+  #detailSheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 100;
+    background: var(--surface); border-top: 1px solid var(--border);
+    border-radius: 20px 20px 0 0; padding: 14px 16px 26px;
+    transform: translateY(105%); transition: transform 0.22s ease-out;
+    max-height: 85vh; overflow-y: auto;
+  }
+  #detailSheet.open { transform: translateY(0); }
+  .sheet-handle { width: 40px; height: 4px; background: var(--border); border-radius: 99px; margin: 0 auto 12px; }
+  .sheet-title { font-size: 1.08rem; font-weight: 800; line-height: 1.25; }
+  .sheet-sub { font-size: 0.84rem; color: var(--muted); margin: 4px 0 12px; }
+  .sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .sheet-stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+  .sheet-stat-lbl { font-size: 0.66rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .sheet-stat-val { font-size: 0.85rem; font-weight: 600; margin-top: 2px; }
+  .qty-controls { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+  .qty-btn {
+    padding: 13px; border-radius: 12px; border: 1px solid var(--border);
+    font-size: 0.95rem; font-weight: 800; cursor: pointer; color: var(--text);
+  }
+  .btn-pour { background: var(--wine); border-color: var(--wine-light); }
+  .btn-restock { background: #26402d; border-color: var(--ok); }
+  .qty-big { font-size: 1.5rem; font-weight: 800; color: var(--gold); min-width: 48px; text-align: center; }
+  .reset-note { font-size: 0.72rem; color: var(--muted); text-align: center; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">🍷 Kosher Wine Cellar</div>
+    <div class="total-pill" id="headerTotal">298 bottles</div>
+  </div>
+  <div class="search-wrap">
+    <input id="globalSearch" type="search" placeholder="Search producer, wine, vintage, shelf..." autocomplete="off">
+    <button id="clearSearch" aria-label="Clear search">✕</button>
+  </div>
+  <div id="jumpChips"></div>
+</header>
+
+<main>
+  <!-- VINOTEMP 8-SHELF VIEW -->
+  <section id="view-vinotemp" class="view active"></section>
+
+  <!-- U-LINE VIEW -->
+  <section id="view-uline" class="view"></section>
+
+  <!-- GARAGE VIEW -->
+  <section id="view-garage" class="view"></section>
+
+  <!-- FULL LIST VIEW -->
+  <section id="view-list" class="view">
+    <div class="list-controls" id="filterBar">
+      <button class="filter-chip active" data-filter="All">All</button>
+      <button class="filter-chip" data-filter="Vinotemp">Vinotemp (8-Shelf)</button>
+      <button class="filter-chip" data-filter="U-Line">U-Line</button>
+      <button class="filter-chip" data-filter="Garage">Garage</button>
+      <button class="filter-chip" data-filter="Red">Red</button>
+      <button class="filter-chip" data-filter="White">White</button>
+      <button class="filter-chip" data-filter="Mevushal">Mevushal</button>
+      <button class="filter-chip" data-filter="HOLD">Hold 2029+</button>
+    </div>
+    <button class="btn-export" id="exportCsvBtn">⬇ Export Updated CSV</button>
+    <div id="listContainer"></div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="vinotemp"><span class="ico">🗄️</span><span>Vinotemp</span></button>
+  <button class="nav-btn" data-tab="uline"><span class="ico">🧊</span><span>U-Line</span></button>
+  <button class="nav-btn" data-tab="garage"><span class="ico">📦</span><span>Garage</span></button>
+  <button class="nav-btn" data-tab="list"><span class="ico">📋</span><span>List</span></button>
+</nav>
+
+<div id="modalBackdrop"></div>
+<div id="detailSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title" id="sheetTitle"></div>
+  <div class="sheet-sub" id="sheetSub"></div>
+  <div class="sheet-grid" id="sheetStats"></div>
+  <div class="qty-controls">
+    <button class="qty-btn btn-pour" id="btnPour">− Pour</button>
+    <div class="qty-big" id="sheetQty">0</div>
+    <button class="qty-btn btn-restock" id="btnRestock">+ Restock</button>
+  </div>
+  <div class="reset-note">Changes save automatically to this device (localStorage).</div>
+</div>
+
+<script>
+const STORAGE_KEY = "kosher_cellar_8shelf_v1";
+
+// Master Inventory mapped to the real 8-shelf Vinotemp EL-300GFEB-L layout
+const INITIAL_INVENTORY = [
+  // ================= UPPER ZONE (55°) — SHELVES 1 TO 4 =================
+  // Shelf 1 (Top — 3-High Nested Stack): Fourcas Dupré & Napa Reserve Lots (33 btl)
+  { id: "v-s1-1", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 1", layer: "Layer 3 — Top", pos: "Left–Right", producer: "Château Fourcas Dupré", wine: "Château Fourcas Dupré", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2027–2036", qty: 11 },
+  { id: "v-s1-2", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 1", layer: "Layer 2 — Middle", pos: "Left–Center", producer: "Château Fourcas Dupré", wine: "Château Fourcas Dupré", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2035", qty: 7 },
+  { id: "v-s1-3", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 1", layer: "Layer 1 — Base", pos: "Left–Center", producer: "Covenant", wine: "Cabernet Sauvignon (Napa Valley)", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2036", qty: 8 },
+  { id: "v-s1-4", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 1", layer: "Layer 1 — Base", pos: "Right", producer: "Covenant", wine: "Cabernet Sauvignon (Napa Valley)", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2035", qty: 6 },
+  { id: "v-s1-5", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 1", layer: "Layer 2 — Middle", pos: "Right", producer: "Covenant", wine: "Cabernet Sauvignon (Napa 14.6%)", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2035", qty: 1 },
+
+  // Shelf 2 (3-High Nested Stack): Covenant Israel Long-Term Aging (35 btl)
+  { id: "v-s2-1", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 2", layer: "Layer 3 — Top", pos: "Left–Right", producer: "Covenant Israel", wine: "Cabernet Sauvignon", vintage: "2019", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2032", qty: 13 },
+  { id: "v-s2-2", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 2", layer: "Layer 2 — Middle", pos: "Left–Right", producer: "Covenant Israel", wine: "Syrah (Blue Capsule)", vintage: "2019", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2030", qty: 10 },
+  { id: "v-s2-3", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 2", layer: "Layer 1 — Base", pos: "Left–Center", producer: "Covenant Israel", wine: "Syrah (Copper Capsule)", vintage: "2018", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2023–2029", qty: 6 },
+  { id: "v-s2-4", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 2", layer: "Layer 1 — Base", pos: "Right", producer: "Covenant Israel", wine: "Blue C Adom Red Wine", vintage: "2018", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2023–2028", qty: 6 },
+
+  // Shelf 3 (3-High Nested Stack): Mensch Zinfandel & RED C Lots (37 btl)
+  { id: "v-s3-1", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 3", layer: "Layer 3 — Top", pos: "Left–Right", producer: "Covenant Wines", wine: "Mensch Zinfandel", vintage: "2024", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2030", qty: 16 },
+  { id: "v-s3-2", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 3", layer: "Layer 2 — Middle", pos: "Left–Right", producer: "Covenant Wines", wine: "RED C", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2031", qty: 12 },
+  { id: "v-s3-3", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 3", layer: "Layer 1 — Base", pos: "Left–Right", producer: "Covenant Wines", wine: "RED C", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2030", qty: 9 },
+
+  // Shelf 4 (Just Above Control Panel — 2-High/3-High Stack): Rhône, Zinfandel & Mixed Reds (33 btl)
+  { id: "v-s4-1", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 4", layer: "Layer 3 — Top", pos: "Left–Center", producer: "Hajdu", wine: "Zinfandel Ancient Vines", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2031", qty: 8 },
+  { id: "v-s4-2", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 4", layer: "Layer 2 — Middle", pos: "Left–Center", producer: "Aura di Valerie", wine: "Amarone della Valpolicella Classico", vintage: "2017", type: "Red", size: "750 ml", mevushal: "Unknown / Verify", window: "2025–2035", qty: 7 },
+  { id: "v-s4-3", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 4", layer: "Layer 1 — Base", pos: "Left", producer: "Vellas Père et Fils", wine: "King of King Saint-Chinian AOP", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2029", qty: 6 },
+  { id: "v-s4-4", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 4", layer: "Layer 1 — Base", pos: "Center", producer: "Vignobles David", wine: "Le Moure de L'Isle Côtes du Rhône", vintage: "2019", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2023–2028", qty: 6 },
+  { id: "v-s4-5", unit: "Vinotemp", zone: "Upper Zone (55°)", shelf: "Shelf 4", layer: "Layer 2 — Middle", pos: "Right", producer: "Covenant", wine: "Syrah Bien Nacido Vineyard", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2034", qty: 6 },
+
+  // ================= LOWER ZONE (54°) — SHELVES 5 TO 8 =================
+  // Shelf 5 (Just Below Control Panel): Pull-Out Whites & Sparkling (21 btl)
+  { id: "v-s5-1", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 5", layer: "Front Row", pos: "Slots 1–7", producer: "Covenant", wine: "Chardonnay Lavan", vintage: "2023", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2029", qty: 7 },
+  { id: "v-s5-2", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 5", layer: "Back Row", pos: "Slots 1–3", producer: "Covenant", wine: "Chardonnay Lavan Reserve", vintage: "2020", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2023–2028", qty: 3 },
+  { id: "v-s5-3", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 5", layer: "Back Row", pos: "Slots 4–5", producer: "Covenant", wine: "Chardonnay Lavan", vintage: "2022", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2028", qty: 2 },
+  { id: "v-s5-4", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 5", layer: "Front Row", pos: "Slots 8–10", producer: "Covenant", wine: "Sauvignon Blanc Solomon Blanc", vintage: "2022", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2027", qty: 3 },
+  { id: "v-s5-5", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 5", layer: "Back Row", pos: "Slots 6–7", producer: "Covenant", wine: "Sauvignon Blanc Solomon Blanc", vintage: "2020", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2023–2026", qty: 2 },
+  { id: "v-s5-6", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 5", layer: "Back Row", pos: "Slot 8", producer: "Covenant Wines", wine: "RED C Sauvignon Blanc", vintage: "2023", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2027", qty: 1 },
+  { id: "v-s5-7", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 5", layer: "Back Row", pos: "Slot 9", producer: "ESSA", wine: "Altira Dry White Wine Blend", vintage: "2026", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2029", qty: 1 },
+  { id: "v-s5-8", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 5", layer: "Front Row", pos: "Slot 11", producer: "Champagne Bonnet-Ponson", wine: "Brut Premier Cru", vintage: "NV", type: "Sparkling", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2030", qty: 1 },
+  { id: "v-s5-9", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 5", layer: "Front Row", pos: "Slot 12", producer: "Covenant", wine: "Blanc de Blancs", vintage: "2020", type: "Sparkling", size: "750 ml", mevushal: "Mevushal", window: "2025–2030", qty: 1 },
+
+  // Shelf 6: Burgundy/Rhône Shapes, Odd Sizes & Rosé (21 btl)
+  { id: "v-s6-1", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Front Row", pos: "Slots 1–3", producer: "Four Gates", wine: "Chardonnay", vintage: "2022", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2029", qty: 3 },
+  { id: "v-s6-2", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Front Row", pos: "Slots 4–5", producer: "Kleinlerer", wine: "Skin Contact Chenin Blanc", vintage: "2024", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2028", qty: 2 },
+  { id: "v-s6-3", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Front Row", pos: "Slot 6", producer: "Hajdu", wine: "Unfiltered Proprietary White Wine", vintage: "2023", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2028", qty: 1 },
+  { id: "v-s6-4", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Back Row", pos: "Slot 1", producer: "Domaine de Montille", wine: "Puligny-Montrachet 1er Cru", vintage: "2020", type: "White", size: "750 ml", mevushal: "Unknown / Verify", window: "2025–2032", qty: 1 },
+  { id: "v-s6-5", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Back Row", pos: "Slot 2", producer: "Domaine de Montille", wine: "Pommard 1er Cru Grands Épenots", vintage: "2020", type: "Red", size: "750 ml", mevushal: "Unknown / Verify", window: "2026–2036", qty: 1 },
+  { id: "v-s6-6", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Back Row", pos: "Slot 3", producer: "Domaine de Montille", wine: "Volnay 1er Cru Les Brouillards", vintage: "2020", type: "Red", size: "750 ml", mevushal: "Unknown / Verify", window: "2025–2035", qty: 1 },
+  { id: "v-s6-7", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Back Row", pos: "Slots 4–5", producer: "Domaine Raymond Usseglio", wine: "Châteauneuf-du-Pape", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Unknown / Verify", window: "2025–2033", qty: 2 },
+  { id: "v-s6-8", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Front Row", pos: "Slots 7–8", producer: "Kleinlerer", wine: "Pinot Noir", vintage: "2024", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2031", qty: 2 },
+  { id: "v-s6-9", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Front Row", pos: "Slots 9–10", producer: "Kleinlerer", wine: "Dancin' Sophie Red Wine", vintage: "2025", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2030", qty: 2 },
+  { id: "v-s6-10", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Back Row", pos: "Slot 6", producer: "Herzog", wine: "Special Reserve Pinot Noir", vintage: "2020", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2029", qty: 1 },
+  { id: "v-s6-11", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Back Row", pos: "Slot 7", producer: "Four Gates", wine: "Rosalinda", vintage: "2022", type: "Rosé", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2027", qty: 1 },
+  { id: "v-s6-12", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Back Row", pos: "Slot 8", producer: "Kleinlerer", wine: "Cuvée Sacha & Nitza Rosé", vintage: "2025", type: "Rosé", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2028", qty: 1 },
+  { id: "v-s6-13", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Front Row", pos: "Slot 11", producer: "Covenant Wines", wine: "RED C (Half Bottle)", vintage: "2020", type: "Red", size: "375 ml", mevushal: "Non-Mevushal", window: "2024–2028", qty: 1 },
+  { id: "v-s6-14", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Back Row", pos: "Slot 9", producer: "Covenant Wines", wine: "The Cutting Edge Dry Sherry", vintage: "2021", type: "Fortified", size: "500 ml", mevushal: "Non-Mevushal", window: "2025–2035", qty: 1 },
+  { id: "v-s6-15", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 6", layer: "Back Row", pos: "Slot 10", producer: "New World Kosher", wine: "Brobdingnagian Syrah Port", vintage: "2020", type: "Fortified", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2040", qty: 1 },
+
+  // Shelf 7 (2-High Stack): Domestic Reserves & Collector Singles (48 btl)
+  { id: "v-s7-1", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 2 — Top", pos: "Left", producer: "Château Lascombes", wine: "Chevalier de Lascombes", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2034", qty: 4 },
+  { id: "v-s7-2", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 2 — Top", pos: "Center", producer: "Château Larcis Jaumat", wine: "Saint-Émilion Grand Cru", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2035", qty: 3 },
+  { id: "v-s7-3", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 2 — Top", pos: "Right", producer: "Covenant Wines", wine: "RED C", vintage: "2019", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2029", qty: 3 },
+  { id: "v-s7-4", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Left", producer: "Covenant", wine: "Cabernet Sauvignon (Napa Valley)", vintage: "2020", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2034", qty: 2 },
+  { id: "v-s7-5", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Left", producer: "Covenant", wine: "Cabernet Sauvignon Solomon Lot 70", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2036", qty: 2 },
+  { id: "v-s7-6", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Left", producer: "Covenant", wine: "Cabernet Sauvignon Solomon Lot 70", vintage: "2017", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2033", qty: 1 },
+  { id: "v-s7-7", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Center", producer: "Covenant", wine: "Merlot Black Label", vintage: "2024", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2026–2032", qty: 2 },
+  { id: "v-s7-8", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Center", producer: "Covenant", wine: "Syrah Bien Nacido Vineyard", vintage: "2020", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2031", qty: 2 },
+  { id: "v-s7-9", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Center", producer: "Herzog", wine: "Special Reserve Red Hills Cab", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2025–2032", qty: 2 },
+  { id: "v-s7-10", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Center", producer: "ESSA", wine: "Emunah Dry Red Blend", vintage: "2020", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2030", qty: 2 },
+  { id: "v-s7-11", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Center", producer: "ESSA", wine: "Malbec", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2031", qty: 2 },
+  { id: "v-s7-12", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 2 — Top", pos: "Left", producer: "Four Gates", wine: "Cabernet Franc", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2032", qty: 2 },
+  { id: "v-s7-13", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 2 — Top", pos: "Left", producer: "Four Gates", wine: "Malbec", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2032", qty: 2 },
+  { id: "v-s7-14", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 2 — Top", pos: "Left", producer: "Four Gates", wine: "Petit Verdot", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2033", qty: 2 },
+  { id: "v-s7-15", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Aura di Valerie", wine: "Zaffiro Toscana IGT", vintage: "2019", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2030", qty: 2 },
+  { id: "v-s7-16", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Benhaim Family Winery", wine: "V·H·S Mythos", vintage: "2014", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2023–2029", qty: 1 },
+  { id: "v-s7-17", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Besomim (Hajdu)", wine: "Red Wine", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2030", qty: 1 },
+  { id: "v-s7-18", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Celler de Capçanes", wine: "Peraj Ha'abib Montsant", vintage: "2025", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2026–2031", qty: 1 },
+  { id: "v-s7-19", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Celler de Capçanes", wine: "Peraj Ha'abib Flor de Primavera", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2034", qty: 1 },
+  { id: "v-s7-20", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Celler de Capçanes", wine: "Flor de Primavera (Pinot Noir)", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2032", qty: 1 },
+  { id: "v-s7-21", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Cross River (Hajdu)", wine: "One Mount Veeder Cab Sauv", vintage: "2014", type: "Red", size: "750 ml", mevushal: "Unknown / Verify", window: "2024–2032", qty: 1 },
+  { id: "v-s7-22", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Hajdu", wine: "Petite Sirah", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2033", qty: 1 },
+  { id: "v-s7-23", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Hajdu", wine: "Proprietary Red Wine", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2032", qty: 1 },
+  { id: "v-s7-24", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Herzog", wine: "Special Reserve Cab (Alexander)", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2033", qty: 1 },
+  { id: "v-s7-25", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Herzog", wine: "Special Reserve Cab (Napa Valley)", vintage: "2018", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2024–2030", qty: 1 },
+  { id: "v-s7-26", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Hevron Heights Winery", wine: "Makhpelah Cab–Merlot (5776)", vintage: "2016", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2030", qty: 1 },
+  { id: "v-s7-27", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "La Forêt Blanche (LFB)", wine: "Talpiot Dry Red Wine", vintage: "2023", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2025–2030", qty: 1 },
+  { id: "v-s7-28", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Sonoma-Loeb", wine: "Dignitary Cabernet Sauvignon", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2034", qty: 1 },
+  { id: "v-s7-29", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Vellas Père et Fils", wine: "Les Roses Noires Languedoc", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2029", qty: 1 },
+  { id: "v-s7-30", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Yatir Winery", wine: "Yatir Forest", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2026–2035", qty: 1 },
+  { id: "v-s7-31", unit: "Vinotemp", zone: "Lower Zone (54°)", shelf: "Shelf 7", layer: "Layer 1 — Base", pos: "Right", producer: "Yatir Winery", wine: "Yatir Forest", vintage: "2017", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2024–2032", qty: 1 },
+
+  // Shelf 8 (Very Bottom — Triple-Stack Deep Hold, 25 btl, Hold Until 2029–2031)
+  { id: "v-s8-1", unit: "Vinotemp", zone: "HOLD 2029–2031", shelf: "Shelf 8", layer: "Layer 3 — Top", pos: "Center", producer: "Hevron Heights Winery", wine: "Isaac's Ram Cab Sauv (5779)", vintage: "2019", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "2029–2035", qty: 1, hold: true },
+  { id: "v-s8-2", unit: "Vinotemp", zone: "HOLD 2029–2031", shelf: "Shelf 8", layer: "Layer 2 — Middle", pos: "Left–Right", producer: "Hevron Heights Winery", wine: "Isaac's Ram Cab Sauv (5780)", vintage: "2020", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2029–2035", qty: 12, hold: true },
+  { id: "v-s8-3", unit: "Vinotemp", zone: "HOLD 2029–2031", shelf: "Shelf 8", layer: "Layer 1 — Base", pos: "Left–Right", producer: "Château Le Crock", wine: "Château Le Crock (Saint-Estèphe)", vintage: "2021", type: "Red", size: "750 ml", mevushal: "Mevushal", window: "2029–2038", qty: 12, hold: true },
+
+  // ================= U-LINE 2218WC (STAGING — 31 BTL) =================
+  { id: "u-r1-1", unit: "U-Line", zone: "Ready to Drink", shelf: "Rack 1", layer: "Row", pos: "Slots 1–4", producer: "Covenant Wines", wine: "RED C", vintage: "2022", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "Now–2028", qty: 4 },
+  { id: "u-r2-1", unit: "U-Line", zone: "Ready to Drink", shelf: "Rack 2", layer: "Row", pos: "Slots 1–5", producer: "Covenant Wines", wine: "Mensch Zinfandel", vintage: "2024", type: "Red", size: "750 ml", mevushal: "Non-Mevushal", window: "Now–2028", qty: 5 },
+  { id: "u-r3-1", unit: "U-Line", zone: "Ready to Drink", shelf: "Rack 3", layer: "Row", pos: "Slots 1–4", producer: "Covenant", wine: "Chardonnay Lavan", vintage: "2023", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "Now–2027", qty: 4 },
+  { id: "u-r4-1", unit: "U-Line", zone: "Ready to Drink", shelf: "Rack 4", layer: "Row", pos: "Slots 1–4", producer: "Covenant", wine: "Solomon Blanc", vintage: "2024", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "Now–2027", qty: 4 },
+  { id: "u-r5-1", unit: "U-Line", zone: "Ready to Drink", shelf: "Rack 5", layer: "Row", pos: "Slots 1–5", producer: "Covenant Wines", wine: "RED C Sauvignon Blanc", vintage: "2024", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "Now–2026", qty: 5 },
+  { id: "u-r6-1", unit: "U-Line", zone: "Ready to Drink", shelf: "Rack 6", layer: "Row", pos: "Slots 1–5", producer: "Covenant Wines", wine: "RED C Rosé", vintage: "2024", type: "Rosé", size: "750 ml", mevushal: "Non-Mevushal", window: "Now–2026", qty: 5 },
+  { id: "u-r7-1", unit: "U-Line", zone: "Ready to Drink", shelf: "Rack 7", layer: "Row", pos: "Slots 1–4", producer: "Covenant Wines", wine: "RED C Viognier", vintage: "2024", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "Now–2027", qty: 4 },
+
+  // ================= GARAGE SEASONAL HOLD (14 BTL) =================
+  { id: "g-b1-1", unit: "Garage", zone: "Spring Rotation", shelf: "Shipper Box 1", layer: "Slots 1–6", producer: "Covenant Wines", wine: "Mensch Roussanne", vintage: "2024", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "Now–2027", qty: 6 },
+  { id: "g-b1-2", unit: "Garage", zone: "Spring Rotation", shelf: "Shipper Box 1", layer: "Slots 7–10", producer: "Covenant Wines", wine: "RED C Viognier", vintage: "2024", type: "White", size: "750 ml", mevushal: "Non-Mevushal", window: "Now–2027", qty: 4 },
+  { id: "g-b1-3", unit: "Garage", zone: "Spring Rotation", shelf: "Shipper Box 1", layer: "Slots 11–14", producer: "Covenant Wines", wine: "RED C Rosé", vintage: "2024", type: "Rosé", size: "750 ml", mevushal: "Non-Mevushal", window: "Now–2026", qty: 4 }
+];
+
+let inventory = loadInventory();
+let activeTab = "vinotemp";
+let activeFilter = "All";
+let currentItemId = null;
+
+function loadInventory() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(INITIAL_INVENTORY));
+}
+function saveInventory() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(inventory)); } catch (e) {}
+}
+
+function typeClass(type) {
+  const t = (type || "").toLowerCase();
+  if (t.includes("white")) return "type-white";
+  if (t.includes("ros")) return "type-rose";
+  if (t.includes("spark")) return "type-sparkling";
+  if (t.includes("fort")) return "type-fortified";
+  return "type-red";
+}
+
+function getSearchQuery() {
+  return document.getElementById("globalSearch").value.trim().toLowerCase();
+}
+function matchesQuery(item, q) {
+  if (!q) return false;
+  return [item.producer, item.wine, item.vintage, item.shelf, item.zone, item.type, item.mevushal]
+    .join(" ").toLowerCase().includes(q);
+}
+
+function sumQty(items) {
+  return items.reduce((acc, i) => acc + (Number(i.qty) || 0), 0);
+}
+
+function renderHeaderTotal() {
+  const total = sumQty(inventory);
+  document.getElementById("headerTotal").textContent = `${total} bottles`;
+}
+
+function renderJumpChips() {
+  const q = getSearchQuery();
+  const chips = document.getElementById("jumpChips");
+  document.getElementById("clearSearch").style.display = q ? "block" : "none";
+  if (!q) { chips.innerHTML = ""; return; }
+  const matches = inventory.filter(i => matchesQuery(i, q) && i.qty > 0);
+  if (!matches.length) {
+    chips.innerHTML = `<span class="jump-chip" style="border-color:var(--border);color:var(--muted);">No matches</span>`;
+    return;
+  }
+  chips.innerHTML = matches.slice(0, 12).map(m =>
+    `<button class="jump-chip" onclick="jumpToItem('${m.id}')">${m.unit === "Vinotemp" ? m.shelf : m.unit + " " + m.shelf} · ${m.wine.slice(0, 18)}</button>`
+  ).join("");
+}
+
+window.jumpToItem = function(id) {
+  const item = inventory.find(i => i.id === id);
+  if (!item) return;
+  const targetTab = item.unit === "Vinotemp" ? "vinotemp" : (item.unit === "U-Line" ? "uline" : "garage");
+  switchTab(targetTab);
+  const card = document.querySelector(`[data-shelf-key="${item.unit}-${item.shelf}"]`);
+  if (card) {
+    card.classList.add("open");
+    setTimeout(() => {
+      const tile = document.querySelector(`[data-item-id="${id}"]`);
+      if (tile) tile.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  }
+};
+
+function renderShelfCard(unit, shelfName, subtitle, items, isHold = false, defaultOpen = false) {
+  const q = getSearchQuery();
+  const hasMatch = q && items.some(i => matchesQuery(i, q));
+  const openClass = (defaultOpen || hasMatch) ? "open" : "";
+  const count = sumQty(items);
+
+  // group by layer
+  const layers = {};
+  items.forEach(i => {
+    const k = i.layer || "Row";
+    if (!layers[k]) layers[k] = [];
+    layers[k].push(i);
+  });
+
+  const layersHtml = Object.entries(layers).map(([layerName, layerItems]) => `
+    <div class="layer-label"><span>${layerName}</span><span>${sumQty(layerItems)} btl</span></div>
+    <div class="slot-grid">
+      ${layerItems.map(item => `
+        <div class="slot-tile ${typeClass(item.type)} ${item.hold ? "hold-tile" : ""} ${matchesQuery(item, q) ? "match-glow" : ""}"
+             data-item-id="${item.id}" onclick="openSheet('${item.id}')">
+          <div class="tile-top">
+            <span class="tile-qty">${item.qty}×</span>
+            <span class="tile-pos">${item.pos}</span>
+          </div>
+          <div class="tile-name">${item.vintage} ${item.producer}</div>
+          <div class="tile-meta">${item.wine}</div>
+        </div>
+      `).join("")}
+    </div>
+  `).join("");
+
+  return `
+    <div class="shelf-card ${isHold ? "hold-card" : ""} ${openClass}" data-shelf-key="${unit}-${shelfName}">
+      <button class="shelf-header" onclick="this.parentElement.classList.toggle('open')">
+        <div>
+          <div class="shelf-title">${shelfName}</div>
+          <div class="shelf-sub">${subtitle}</div>
+        </div>
+        <div class="shelf-meta">
+          <span class="badge-count">${count} btl</span>
+          <span class="chevron">▾</span>
+        </div>
+      </button>
+      <div class="shelf-body">${layersHtml}</div>
+    </div>
+  `;
+}
+
+function renderVinotemp() {
+  const el = document.getElementById("view-vinotemp");
+  const vItems = inventory.filter(i => i.unit === "Vinotemp");
+  const upperShelves = [
+    { name: "Shelf 1", sub: "Top • 3-High Nested Stack • Fourcas Dupré & Napa Cab", open: true },
+    { name: "Shelf 2", sub: "3-High Nested Stack • Covenant Israel Aging", open: false },
+    { name: "Shelf 3", sub: "3-High Nested Stack • Mensch Zin & RED C", open: false },
+    { name: "Shelf 4", sub: "Above Panel • 2–3 High • Rhône, Zin & Amarone", open: false }
+  ];
+  const lowerShelves = [
+    { name: "Shelf 5", sub: "Below Panel • Whites & Sparkling", open: false },
+    { name: "Shelf 6", sub: "Burgundy/Rhône Shapes, Odd Sizes & Rosé", open: false },
+    { name: "Shelf 7", sub: "2-High Stack • Domestic Reserves & Singles", open: false },
+    { name: "Shelf 8", sub: "Bottom Triple-Stack Deep Hold (Untouched 2029–2031)", open: true, hold: true }
+  ];
+
+  const upperTotal = sumQty(vItems.filter(i => upperShelves.some(s => s.name === i.shelf)));
+  const lowerTotal = sumQty(vItems.filter(i => lowerShelves.some(s => s.name === i.shelf)));
+
+  el.innerHTML = `
+    <div class="cap-box">
+      <div class="cap-row"><span>Vinotemp EL-300GFEB-L (8 Shelves)</span><span>${upperTotal + lowerTotal} / 253+ btl</span></div>
+      <div class="cap-track"><div class="cap-fill" style="width:${Math.min(100, ((upperTotal + lowerTotal) / 253) * 100)}%"></div></div>
+    </div>
+    <div class="zone-banner"><span>Upper Zone — 4 Stacked Shelves</span><span>${upperTotal} btl</span></div>
+    ${upperShelves.map(s => renderShelfCard("Vinotemp", s.name, s.sub, vItems.filter(i => i.shelf === s.name), false, s.open)).join("")}
+    <div class="zone-banner control-panel"><span>🌡️ UPPER 55°</span><span>•</span><span>LOWER 54°</span></div>
+    <div class="zone-banner"><span>Lower Zone — 4 Shelves (incl. Deep Hold)</span><span>${lowerTotal} btl</span></div>
+    ${lowerShelves.map(s => renderShelfCard("Vinotemp", s.name, s.sub, vItems.filter(i => i.shelf === s.name), !!s.hold, s.open)).join("")}
+  `;
+}
+
+function renderUline() {
+  const el = document.getElementById("view-uline");
+  const uItems = inventory.filter(i => i.unit === "U-Line");
+  const total = sumQty(uItems);
+  const racks = [...new Set(uItems.map(i => i.shelf))];
+  el.innerHTML = `
+    <div class="cap-box">
+      <div class="cap-row"><span>U-Line 2218WC (Dining Room Staging)</span><span>${total} / 31 btl</span></div>
+      <div class="cap-track"><div class="cap-fill" style="width:${Math.min(100, (total / 31) * 100)}%"></div></div>
+    </div>
+    ${racks.map(r => renderShelfCard("U-Line", r, "Ready to Drink / Company Pouring", uItems.filter(i => i.shelf === r), false, true)).join("")}
+  `;
+}
+
+function renderGarage() {
+  const el = document.getElementById("view-garage");
+  const gItems = inventory.filter(i => i.unit === "Garage");
+  const total = sumQty(gItems);
+  el.innerHTML = `
+    <div class="zone-banner spring"><span>🌱 Spring Rotation Reminder</span><span>April / May</span></div>
+    <div class="cap-box">
+      <div class="cap-row"><span>Garage Seasonal Overflow</span><span>${total} / 14 btl</span></div>
+      <div class="cap-track"><div class="cap-fill" style="width:${Math.min(100, (total / 14) * 100)}%"></div></div>
+    </div>
+    ${renderShelfCard("Garage", "Shipper Box 1", "Whites & Rosé — Rotate inside before summer heat", gItems, false, true)}
+  `;
+}
+
+function renderList() {
+  const el = document.getElementById("listContainer");
+  const q = getSearchQuery();
+  let items = inventory.filter(i => {
+    if (q && !matchesQuery(i, q)) return false;
+    if (activeFilter === "All") return true;
+    if (["Vinotemp", "U-Line", "Garage"].includes(activeFilter)) return i.unit === activeFilter;
+    if (activeFilter === "Red" || activeFilter === "White") return i.type === activeFilter;
+    if (activeFilter === "Mevushal") return (i.mevushal || "").toLowerCase() === "mevushal";
+    if (activeFilter === "HOLD") return !!i.hold;
+    return true;
+  });
+
+  if (!items.length) {
+    el.innerHTML = `<div style="color:var(--muted);text-align:center;padding:24px;">No matching bottles.</div>`;
+    return;
+  }
+  el.innerHTML = items.map(i => `
+    <div class="list-item" onclick="openSheet('${i.id}')">
+      <div>
+        <div style="font-weight:700;font-size:0.88rem;">${i.vintage} ${i.producer} — ${i.wine}</div>
+        <div style="font-size:0.74rem;color:var(--muted);margin-top:3px;">${i.unit} • ${i.shelf} (${i.layer}) • ${i.mevushal}</div>
+      </div>
+      <div class="list-item-qty">${i.qty}</div>
+    </div>
+  `).join("");
+}
+
+function renderAll() {
+  renderHeaderTotal();
+  renderJumpChips();
+  renderVinotemp();
+  renderUline();
+  renderGarage();
+  renderList();
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById(`view-${tab}`).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+}
+
+window.openSheet = function(id) {
+  const item = inventory.find(i => i.id === id);
+  if (!item) return;
+  currentItemId = id;
+  document.getElementById("sheetTitle").textContent = `${item.vintage} ${item.producer}`;
+  document.getElementById("sheetSub").textContent = item.wine;
+  document.getElementById("sheetQty").textContent = item.qty;
+  document.getElementById("sheetStats").innerHTML = `
+    <div class="sheet-stat"><div class="sheet-stat-lbl">Location</div><div class="sheet-stat-val">${item.unit} • ${item.shelf}</div></div>
+    <div class="sheet-stat"><div class="sheet-stat-lbl">Layer / Position</div><div class="sheet-stat-val">${item.layer} (${item.pos})</div></div>
+    <div class="sheet-stat"><div class="sheet-stat-lbl">Type / Size</div><div class="sheet-stat-val">${item.type} • ${item.size}</div></div>
+    <div class="sheet-stat"><div class="sheet-stat-lbl">Mevushal</div><div class="sheet-stat-val">${item.mevushal}</div></div>
+    <div class="sheet-stat"><div class="sheet-stat-lbl">Drinking Window</div><div class="sheet-stat-val">${item.window}</div></div>
+    <div class="sheet-stat"><div class="sheet-stat-lbl">Zone</div><div class="sheet-stat-val">${item.zone}</div></div>
+  `;
+  document.getElementById("modalBackdrop").classList.add("open");
+  document.getElementById("detailSheet").classList.add("open");
+};
+
+function closeSheet() {
+  document.getElementById("modalBackdrop").classList.remove("open");
+  document.getElementById("detailSheet").classList.remove("open");
+}
+
+document.getElementById("modalBackdrop").addEventListener("click", closeSheet);
+document.getElementById("btnPour").addEventListener("click", () => {
+  const item = inventory.find(i => i.id === currentItemId);
+  if (!item || item.qty <= 0) return;
+  item.qty -= 1;
+  saveInventory();
+  document.getElementById("sheetQty").textContent = item.qty;
+  renderAll();
+});
+document.getElementById("btnRestock").addEventListener("click", () => {
+  const item = inventory.find(i => i.id === currentItemId);
+  if (!item) return;
+  item.qty += 1;
+  saveInventory();
+  document.getElementById("sheetQty").textContent = item.qty;
+  renderAll();
+});
+
+document.querySelectorAll(".nav-btn").forEach(btn => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+document.querySelectorAll(".filter-chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    activeFilter = chip.dataset.filter;
+    renderList();
+  });
+});
+
+document.getElementById("globalSearch").addEventListener("input", renderAll);
+document.getElementById("clearSearch").addEventListener("click", () => {
+  document.getElementById("globalSearch").value = "";
+  renderAll();
+});
+
+document.getElementById("exportCsvBtn").addEventListener("click", () => {
+  const headers = ["Unit","Zone","Shelf","Layer","Position","Producer","Wine Name","Vintage","Type","Size","Mevushal","Drinking Window","Quantity"];
+  const rows = inventory.map(i => [
+    i.unit, i.zone, i.shelf, i.layer, i.pos, i.producer, i.wine, i.vintage, i.type, i.size, i.mevushal, i.window, i.qty
+  ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+  const csv = [headers.join(","), ...rows].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "kosher_wine_cellar_8shelf_export.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+renderAll();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
+</body>
+</html>
