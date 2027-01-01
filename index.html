@@ -263,6 +263,9 @@
   .move-row-full {
     margin-bottom: 8px;
   }
+  .move-row-2 {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;
+  }
   .move-label {
     font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
     letter-spacing: 0.4px; color: var(--muted); margin-bottom: 4px; display: block;
@@ -347,23 +350,38 @@
       <label class="move-label" for="moveTarget">Destination Shelf / Rack</label>
       <select id="moveTarget" class="move-select"></select>
     </div>
-    <div class="move-row">
+    <div class="move-row-2">
       <div>
-        <label class="move-label" for="moveLayer">Layer / Row</label>
+        <label class="move-label" for="moveLayer">Layer</label>
         <select id="moveLayer" class="move-select"></select>
       </div>
       <div>
-        <label class="move-label" for="moveQty">Qty</label>
-        <input id="moveQty" class="move-qty-input" type="number" min="1" value="1" aria-label="Quantity to move">
+        <label class="move-label" for="movePos">Row / Position</label>
+        <select id="movePos" class="move-select">
+          <option value="Front Row">Front Row</option>
+          <option value="Back Row">Back Row</option>
+          <option value="Left">Left</option>
+          <option value="Center">Center</option>
+          <option value="Right">Right</option>
+          <option value="Flexible">Flexible</option>
+        </select>
       </div>
     </div>
-    <button id="btnMove" class="btn-move">Move Bottles</button>
+    <div class="move-row">
+      <div>
+        <label class="move-label" for="moveQty">Qty to Move</label>
+        <input id="moveQty" class="move-qty-input" type="number" min="1" value="1" aria-label="Quantity to move">
+      </div>
+      <div style="display:flex;align-items:flex-end;">
+        <button id="btnMove" class="btn-move" style="height:40px;">Move Bottles</button>
+      </div>
+    </div>
   </div>
   <div class="reset-note">Tip: On desktop, you can also drag &amp; drop any wine tile onto another shelf header. Changes save automatically.</div>
 </div>
 
 <script>
-const STORAGE_KEY = "kosher_cellar_7shelf_v5";
+const STORAGE_KEY = "kosher_cellar_7shelf_v6";
 
 const MOVE_DESTINATIONS = [
   { unit: "Vinotemp", shelf: "Shelf 1", zone: "HOLD (Top Shelf)", hold: true },
@@ -384,25 +402,25 @@ const MOVE_DESTINATIONS = [
 ];
 
 const DEFAULT_LAYERS = {
-  "Vinotemp|Shelf 1": ["Layer 3 — Top", "Layer 2 — Top", "Layer 1 — Base"],
+  "Vinotemp|Shelf 1": ["Layer 3 — Top", "Layer 2 — Middle", "Layer 1 — Base"],
   "Vinotemp|Shelf 2": ["Layer 3 — Top", "Layer 2 — Middle", "Layer 1 — Base"],
   "Vinotemp|Shelf 3": ["Layer 3 — Top", "Layer 2 — Middle", "Layer 1 — Base"],
   "Vinotemp|Shelf 4": ["Layer 3 — Top", "Layer 2 — Middle", "Layer 1 — Base"],
-  "Vinotemp|Shelf 5": ["Front Row", "Back Row"],
-  "Vinotemp|Shelf 6": ["Front Row", "Back Row", "Layer 2 — Reserve Stack"],
+  "Vinotemp|Shelf 5": ["Layer 2 — Top", "Layer 1 — Base"],
+  "Vinotemp|Shelf 6": ["Layer 2 — Reserve Stack", "Layer 1 — Base"],
   "Vinotemp|Shelf 7": [
     "Layer 4 — Top (Accessible Collector Singles)",
     "Layer 3 — Deep Hold (Bordeaux)",
     "Layer 2 — Middle (Deep Hold)",
     "Layer 1 — Base (Deep Hold)"
   ],
-  "U-Line|Rack 1": ["Row"],
-  "U-Line|Rack 2": ["Row"],
-  "U-Line|Rack 3": ["Row"],
-  "U-Line|Rack 4": ["Row"],
-  "U-Line|Rack 5": ["Row"],
-  "U-Line|Rack 6": ["Row"],
-  "U-Line|Rack 7": ["Row"],
+  "U-Line|Rack 1": ["Layer 1 — Base"],
+  "U-Line|Rack 2": ["Layer 1 — Base"],
+  "U-Line|Rack 3": ["Layer 1 — Base"],
+  "U-Line|Rack 4": ["Layer 1 — Base"],
+  "U-Line|Rack 5": ["Layer 1 — Base"],
+  "U-Line|Rack 6": ["Layer 1 — Base"],
+  "U-Line|Rack 7": ["Layer 1 — Base"],
   "Garage|Shipper Box 1": ["Slots 1–6", "Slots 7–10", "Slots 11–14"]
 };
 
@@ -573,7 +591,7 @@ function sumQty(items) {
   return items.reduce((acc, i) => acc + (Number(i.qty) || 0), 0);
 }
 
-function moveBottles(itemId, destUnit, destShelf, destLayer, moveAmount) {
+function moveBottles(itemId, destUnit, destShelf, destLayer, destPos, moveAmount) {
   const idx = inventory.findIndex(i => i.id === itemId);
   if (idx === -1) return;
   const item = inventory[idx];
@@ -583,17 +601,19 @@ function moveBottles(itemId, destUnit, destShelf, destLayer, moveAmount) {
   const destMeta = MOVE_DESTINATIONS.find(d => d.unit === destUnit && d.shelf === destShelf) || {
     unit: destUnit, shelf: destShelf, zone: destShelf, hold: false
   };
-  const finalLayer = destLayer || (getLayersForDestination(destMeta.unit, destMeta.shelf)[0] || "Row");
+  const finalLayer = destLayer || (getLayersForDestination(destMeta.unit, destMeta.shelf)[0] || "Layer 1 — Base");
+  const finalPos = destPos || "Front Row";
 
-  // No-op only if same unit, same shelf, AND same layer
-  if (item.unit === destMeta.unit && item.shelf === destMeta.shelf && item.layer === finalLayer) return;
+  // No-op only if same unit, shelf, layer, AND row/position
+  if (item.unit === destMeta.unit && item.shelf === destMeta.shelf && item.layer === finalLayer && item.pos === finalPos) return;
 
-  // Merge if matching entry already exists on destination shelf + layer
+  // Merge if matching entry already exists on destination shelf + layer + row/position
   const existing = inventory.find(i =>
     i.id !== item.id &&
     i.unit === destMeta.unit &&
     i.shelf === destMeta.shelf &&
     i.layer === finalLayer &&
+    i.pos === finalPos &&
     i.producer === item.producer &&
     i.wine === item.wine &&
     i.vintage === item.vintage &&
@@ -609,7 +629,7 @@ function moveBottles(itemId, destUnit, destShelf, destLayer, moveAmount) {
       zone: destMeta.zone,
       shelf: destMeta.shelf,
       layer: finalLayer,
-      pos: "Flexible",
+      pos: finalPos,
       producer: item.producer,
       wine: item.wine,
       vintage: item.vintage,
@@ -692,7 +712,7 @@ window.onShelfDrop = function(e, destUnit, destShelf) {
   if (!item) return;
   // Drag-and-drop moves all bottles to the top layer of the destination shelf
   const defaultLayer = getLayersForDestination(destUnit, destShelf)[0] || "Row";
-  moveBottles(id, destUnit, destShelf, defaultLayer, item.qty);
+  moveBottles(id, destUnit, destShelf, defaultLayer, "Front Row", item.qty);
   draggedItemId = null;
 };
 
@@ -882,6 +902,9 @@ window.openSheet = function(id) {
     })
     .join("");
   populateMoveLayers(item.unit, item.shelf, item.layer);
+  const posSelect = document.getElementById("movePos");
+  const posValues = Array.from(posSelect.options).map(o => o.value);
+  posSelect.value = posValues.includes(item.pos) ? item.pos : "Front Row";
   const moveQtyInput = document.getElementById("moveQty");
   moveQtyInput.max = item.qty;
   moveQtyInput.value = item.qty;
@@ -923,8 +946,9 @@ document.getElementById("btnMove").addEventListener("click", () => {
   if (!val || !currentItemId) return;
   const [destUnit, destShelf] = val.split("|");
   const destLayer = document.getElementById("moveLayer").value;
+  const destPos = document.getElementById("movePos").value;
   const amt = parseInt(document.getElementById("moveQty").value, 10) || 1;
-  moveBottles(currentItemId, destUnit, destShelf, destLayer, amt);
+  moveBottles(currentItemId, destUnit, destShelf, destLayer, destPos, amt);
   closeSheet();
 });
 
