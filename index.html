@@ -184,6 +184,26 @@
     color: var(--gold); background: rgba(212,175,55,0.12); border: 1px solid rgba(212,175,55,0.35);
     border-radius: 6px; padding: 2px 6px;
   }
+  .slot-grid.expanded-bottles {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 5px;
+  }
+  .slot-tile.single-bottle-tile {
+    padding: 6px 7px;
+    min-height: 68px;
+  }
+  .slot-tile.single-bottle-tile .tile-name {
+    font-size: 0.7rem;
+  }
+  .slot-tile.single-bottle-tile .tile-meta {
+    font-size: 0.62rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row-overflow-note {
+    font-size: 0.66rem; color: var(--gold); margin-top: 5px;
+  }
   .toast-banner {
     position: fixed; left: 14px; right: 14px; bottom: calc(var(--nav-h) + 12px); z-index: 120;
     background: #1f1a17; border: 1px solid var(--gold); color: var(--text);
@@ -408,7 +428,7 @@
 <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
 <script>
-const STORAGE_KEY = "kosher_cellar_7shelf_v11";
+const STORAGE_KEY = "kosher_cellar_7shelf_v12";
 
 const MOVE_DESTINATIONS = [
   { unit: "Vinotemp", shelf: "Shelf 1", zone: "HOLD (Top Shelf)", hold: true },
@@ -832,36 +852,70 @@ function renderShelfCard(unit, shelfName, subtitle, items, isHold = false, defau
   });
 
   orderedEntries.reverse();
-  let runningSlot = 1;
+  const MAX_SLOTS_PER_ROW = 8;
   const layersHtml = orderedEntries.map(([layerName, layerItems]) => {
     const sortedItems = [...layerItems].sort((a, b) => posRank(a.pos) - posRank(b.pos));
-    runningSlot = 1;
-    return `
-    <div class="layer-label"><span>${layerName}</span><span>${sumQty(sortedItems)} btl</span></div>
-    <div class="slot-grid">
-      ${sortedItems.map(item => {
-        const slotTag = expandMultiSlots && item.qty > 1
-          ? `<div class="slot-badge">Slots ${runningSlot}–${runningSlot + item.qty - 1} · ${item.pos}</div>`
-          : "";
-        runningSlot += (Number(item.qty) || 1);
-        return `
-        <div class="slot-tile ${typeClass(item.type)} ${item.hold ? "hold-tile" : ""} ${matchesQuery(item, q) ? "match-glow" : ""}"
-             draggable="true"
-             ondragstart="onTileDragStart(event, '${item.id}')"
-             ondragend="onTileDragEnd(event)"
-             data-item-id="${item.id}" onclick="openSheet('${item.id}')">
-          <div class="tile-top">
-            <span class="tile-qty">${item.qty}×</span>
-            <span class="tile-pos">${item.pos}</span>
+    if (!expandMultiSlots) {
+      return `
+      <div class="layer-label"><span>${layerName}</span><span>${sumQty(sortedItems)} btl</span></div>
+      <div class="slot-grid">
+        ${sortedItems.map(item => `
+          <div class="slot-tile ${typeClass(item.type)} ${item.hold ? "hold-tile" : ""} ${matchesQuery(item, q) ? "match-glow" : ""}"
+               draggable="true"
+               ondragstart="onTileDragStart(event, '${item.id}')"
+               ondragend="onTileDragEnd(event)"
+               data-item-id="${item.id}" onclick="openSheet('${item.id}')">
+            <div class="tile-top">
+              <span class="tile-qty">${item.qty}×</span>
+              <span class="tile-pos">${item.pos}</span>
+            </div>
+            <div class="tile-name">${item.vintage} ${item.producer}</div>
+            <div class="tile-meta">${item.wine}</div>
           </div>
-          <div class="tile-name">${item.vintage} ${item.producer}</div>
-          <div class="tile-meta">${item.wine}</div>
-          ${slotTag}
+        `).join("")}
+      </div>
+    `;
+    }
+
+    // Expanded single-bottle tiles, chunked into rows of at most 8 slots
+    const expandedTiles = [];
+    sortedItems.forEach(item => {
+      const qCount = Math.max(1, Number(item.qty) || 1);
+      for (let n = 1; n <= qCount; n++) {
+        expandedTiles.push({ item, bottleNum: n, totalInLot: qCount });
+      }
+    });
+
+    const rows = [];
+    for (let i = 0; i < expandedTiles.length; i += MAX_SLOTS_PER_ROW) {
+      rows.push(expandedTiles.slice(i, i + MAX_SLOTS_PER_ROW));
+    }
+    const overflowNote = rows.length > 1
+      ? `<div class="row-overflow-note">Max 8 slots/row — split into ${rows.length} rows (${expandedTiles.length} bottles)</div>`
+      : "";
+
+    return `
+      <div class="layer-label"><span>${layerName}</span><span>${expandedTiles.length} btl · max 8/row</span></div>
+      ${rows.map((rowTiles, rIdx) => `
+        <div class="slot-grid expanded-bottles" style="${rIdx > 0 ? "margin-top:6px;" : ""}">
+          ${rowTiles.map(({ item, bottleNum, totalInLot }) => `
+            <div class="slot-tile single-bottle-tile ${typeClass(item.type)} ${item.hold ? "hold-tile" : ""} ${matchesQuery(item, q) ? "match-glow" : ""}"
+                 draggable="true"
+                 ondragstart="onTileDragStart(event, '${item.id}')"
+                 ondragend="onTileDragEnd(event)"
+                 data-item-id="${item.id}" onclick="openSheet('${item.id}')">
+              <div class="tile-top">
+                <span class="tile-qty">1×</span>
+                <span class="tile-pos">#${bottleNum}${totalInLot > 1 ? "/" + totalInLot : ""}</span>
+              </div>
+              <div class="tile-name">${item.vintage} ${item.producer}</div>
+              <div class="tile-meta">${item.wine}</div>
+            </div>
+          `).join("")}
         </div>
-      `;
-      }).join("")}
-    </div>
-  `;
+      `).join("")}
+      ${overflowNote}
+    `;
   }).join("");
 
   const emptyHtml = items.length ? layersHtml : `<div style="color:var(--muted);font-size:0.78rem;padding:12px 0;text-align:center;">Empty shelf — drop or move wines here.</div>`;
@@ -912,7 +966,7 @@ function renderVinotemp() {
     </div>
     <div class="toolbar-row">
       <button id="toggleSlotPositionsBtn" class="toggle-pill ${expandMultiSlots ? "active" : ""}" onclick="toggleSlotPositions()">
-        ${expandMultiSlots ? "✓ Slot Positions: ON" : "⊞ Slot Positions: OFF"}
+        ${expandMultiSlots ? "✓ Per-Bottle Tiles (max 8/row): ON" : "⊞ Per-Bottle Tiles (max 8/row): OFF"}
       </button>
       <span class="drag-hint" style="margin:0;">Viewing from front (L → R) • Tap to move</span>
     </div>
@@ -988,7 +1042,7 @@ window.toggleShelf = function(shelfKey, cardEl) {
 window.toggleSlotPositions = function() {
   expandMultiSlots = !expandMultiSlots;
   renderAll();
-  showToast(expandMultiSlots ? "Slot positions shown for multi-bottle varieties" : "Compact multi-bottle view");
+  showToast(expandMultiSlots ? "Showing 1 tile per bottle (max 8 slots per row)" : "Grouped multi-bottle tiles");
 };
 function renderAll() {
   renderHeaderTotal();
