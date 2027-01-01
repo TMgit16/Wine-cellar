@@ -408,7 +408,7 @@
 <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
 <script>
-const STORAGE_KEY = "kosher_cellar_7shelf_v9";
+const STORAGE_KEY = "kosher_cellar_7shelf_v11";
 
 const MOVE_DESTINATIONS = [
   { unit: "Vinotemp", shelf: "Shelf 1", zone: "HOLD (Top Shelf)", hold: true },
@@ -466,9 +466,18 @@ function getLayersForDestination(unit, shelf) {
 function populateMoveLayers(destUnit, destShelf, preferredLayer) {
   const layerSelect = document.getElementById("moveLayer");
   const layers = getLayersForDestination(destUnit, destShelf);
-  layerSelect.innerHTML = layers.map(l =>
-    `<option value="${l}" ${l === preferredLayer ? "selected" : ""}>${l}</option>`
-  ).join("");
+  layerSelect.innerHTML = layers.map(l => {
+    const opt = document.createElement("option");
+    opt.value = l;
+    opt.textContent = l;
+    if (l === preferredLayer) opt.selected = true;
+    return opt.outerHTML;
+  }).join("");
+  if (preferredLayer && layers.includes(preferredLayer)) {
+    layerSelect.value = preferredLayer;
+  } else if (layers.length) {
+    layerSelect.value = layers[0];
+  }
 }
 
 // Master Inventory mapped to the real 7-shelf (4 Upper / 3 Lower) Vinotemp EL-300GFEB-L layout
@@ -678,8 +687,11 @@ function moveBottles(itemId, destUnit, destShelf, destLayer, destPos, moveAmount
   const finalLayer = destLayer || (getLayersForDestination(destMeta.unit, destMeta.shelf)[0] || "Layer 1 — Base");
   const finalPos = destPos || "Front Row";
 
-  // No-op only if same unit, shelf, layer, AND row/position
-  if (item.unit === destMeta.unit && item.shelf === destMeta.shelf && item.layer === finalLayer && item.pos === finalPos) return;
+  // If exact same unit, shelf, layer, AND row/position, still confirm to user
+  if (item.unit === destMeta.unit && item.shelf === destMeta.shelf && item.layer === finalLayer && item.pos === finalPos) {
+    showToast(`Already in ${destMeta.unit} · ${destMeta.shelf} · ${finalLayer} · ${finalPos}`);
+    return;
+  }
 
   // Merge if matching entry already exists on destination shelf + layer + row/position
   const existing = inventory.find(i =>
@@ -819,6 +831,7 @@ function renderShelfCard(unit, shelfName, subtitle, items, isHold = false, defau
     }
   });
 
+  orderedEntries.reverse();
   let runningSlot = 1;
   const layersHtml = orderedEntries.map(([layerName, layerItems]) => {
     const sortedItems = [...layerItems].sort((a, b) => posRank(a.pos) - posRank(b.pos));
@@ -1054,10 +1067,13 @@ document.getElementById("btnRestock").addEventListener("click", () => {
   document.getElementById("moveQty").max = item.qty;
   renderAll();
 });
-document.getElementById("moveTarget").addEventListener("change", (e) => {
-  const [destUnit, destShelf] = e.target.value.split("|");
-  populateMoveLayers(destUnit, destShelf);
-});
+const moveTargetEl = document.getElementById("moveTarget");
+function onMoveTargetChange(e) {
+  const [destUnit, destShelf] = (e.target.value || "").split("|");
+  if (destUnit && destShelf) populateMoveLayers(destUnit, destShelf);
+}
+moveTargetEl.addEventListener("change", onMoveTargetChange);
+moveTargetEl.addEventListener("input", onMoveTargetChange);
 document.getElementById("btnMove").addEventListener("click", () => {
   const val = document.getElementById("moveTarget").value;
   if (!val || !currentItemId) return;
