@@ -391,7 +391,7 @@
 <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
 <script>
-const STORAGE_KEY = "kosher_cellar_7shelf_v7";
+const STORAGE_KEY = "kosher_cellar_7shelf_v8";
 
 const MOVE_DESTINATIONS = [
   { unit: "Vinotemp", shelf: "Shelf 1", zone: "HOLD (Top Shelf)", hold: true },
@@ -765,14 +765,24 @@ function renderShelfCard(unit, shelfName, subtitle, items, isHold = false, defau
 
   const orderedLayerNames = getLayersForDestination(unit, shelfName);
   const layers = {};
-  orderedLayerNames.forEach(name => { layers[name] = []; });
   items.forEach(i => {
     const k = i.layer || orderedLayerNames[0] || "Layer 1 — Base";
     if (!layers[k]) layers[k] = [];
     layers[k].push(i);
   });
+  const orderedEntries = [];
+  orderedLayerNames.forEach(name => {
+    if (layers[name] && layers[name].length > 0) {
+      orderedEntries.push([name, layers[name]]);
+    }
+  });
+  Object.entries(layers).forEach(([name, layerItems]) => {
+    if (!orderedLayerNames.includes(name) && layerItems.length > 0) {
+      orderedEntries.push([name, layerItems]);
+    }
+  });
 
-  const layersHtml = Object.entries(layers).map(([layerName, layerItems]) => `
+  const layersHtml = orderedEntries.map(([layerName, layerItems]) => `
     <div class="layer-label"><span>${layerName}</span><span>${sumQty(layerItems)} btl</span></div>
     <div class="slot-grid">
       ${layerItems.map(item => `
