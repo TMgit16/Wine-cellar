@@ -722,5 +722,49 @@ renderAll();
     navigator.serviceWorker.register('./sw.js');
   }
 </script>
+<script>
+  (function () {
+    const LAST_EXPORT_KEY = "kosher_cellar_last_export_ts";
+    const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+    // Reset the 30-day clock whenever the Export CSV button is tapped
+    const exportBtn = document.getElementById("exportCsvBtn");
+    if (exportBtn) {
+      exportBtn.addEventListener("click", () => {
+        try { localStorage.setItem(LAST_EXPORT_KEY, String(Date.now())); } catch (e) {}
+        const b = document.getElementById("backupReminderBanner");
+        if (b) b.remove();
+      });
+    }
+
+    // Check if it has been 30+ days since the last backup
+    let last = 0;
+    try { last = Number(localStorage.getItem(LAST_EXPORT_KEY) || 0); } catch (e) {}
+    if (!last || (Date.now() - last) >= THIRTY_DAYS_MS) {
+      const banner = document.createElement("div");
+      banner.id = "backupReminderBanner";
+      banner.style.cssText =
+        "margin:10px 14px 0;padding:10px 12px;border-radius:10px;" +
+        "background:rgba(212,175,55,0.14);border:1px solid #d4af37;" +
+        "display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:0.82rem;color:#f5efe9;";
+      banner.innerHTML =
+        `<span>💾 <strong>Monthly backup:</strong> Save a CSV copy of your cellar?</span>` +
+        `<div style="display:flex;gap:6px;flex-shrink:0;">` +
+        `<button id="remExportNow" style="background:#d4af37;color:#0f0d0c;border:none;border-radius:8px;padding:5px 9px;font-weight:700;cursor:pointer;">Save CSV</button>` +
+        `<button id="remDismiss" style="background:none;color:#a69990;border:1px solid #332b27;border-radius:8px;padding:5px 8px;cursor:pointer;">Later</button>` +
+        `</div>`;
+
+      const main = document.querySelector("main");
+      if (main) main.prepend(banner);
+
+      document.getElementById("remExportNow").addEventListener("click", () => {
+        if (exportBtn) exportBtn.click();
+      });
+      document.getElementById("remDismiss").addEventListener("click", () => {
+        banner.remove();
+      });
+    }
+  })();
+</script>
 </body>
 </html>
