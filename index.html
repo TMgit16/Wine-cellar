@@ -167,6 +167,23 @@
   .tile-name { font-size: 0.78rem; font-weight: 600; line-height: 1.25; }
   .tile-meta { font-size: 0.68rem; color: var(--muted); margin-top: 3px; }
   .drag-hint { font-size: 0.66rem; color: var(--muted); margin: 0 0 10px; text-align: center; }
+  .toolbar-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 0 0 10px; flex-wrap: wrap;
+  }
+  .toggle-pill {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    border-radius: 999px; padding: 6px 12px; font-size: 0.75rem; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .toggle-pill.active {
+    background: var(--gold-dim); border-color: var(--gold); color: var(--gold);
+  }
+  .slot-badge {
+    display: inline-block; margin-top: 5px; font-size: 0.65rem; font-weight: 700;
+    color: var(--gold); background: rgba(212,175,55,0.12); border: 1px solid rgba(212,175,55,0.35);
+    border-radius: 6px; padding: 2px 6px;
+  }
   .toast-banner {
     position: fixed; left: 14px; right: 14px; bottom: calc(var(--nav-h) + 12px); z-index: 120;
     background: #1f1a17; border: 1px solid var(--gold); color: var(--text);
@@ -391,7 +408,7 @@
 <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
 <script>
-const STORAGE_KEY = "kosher_cellar_7shelf_v8";
+const STORAGE_KEY = "kosher_cellar_7shelf_v9";
 
 const MOVE_DESTINATIONS = [
   { unit: "Vinotemp", shelf: "Shelf 1", zone: "HOLD (Top Shelf)", hold: true },
@@ -412,17 +429,17 @@ const MOVE_DESTINATIONS = [
 ];
 
 const DEFAULT_LAYERS = {
-  "Vinotemp|Shelf 1": ["Layer 3 — Top", "Layer 2 — Middle", "Layer 1 — Base"],
-  "Vinotemp|Shelf 2": ["Layer 3 — Top", "Layer 2 — Middle", "Layer 1 — Base"],
-  "Vinotemp|Shelf 3": ["Layer 3 — Top", "Layer 2 — Middle", "Layer 1 — Base"],
-  "Vinotemp|Shelf 4": ["Layer 3 — Top", "Layer 2 — Middle", "Layer 1 — Base"],
-  "Vinotemp|Shelf 5": ["Layer 2 — Top", "Layer 1 — Base"],
-  "Vinotemp|Shelf 6": ["Layer 2 — Reserve Stack", "Layer 1 — Base"],
+  "Vinotemp|Shelf 1": ["Layer 1 — Base", "Layer 2 — Middle", "Layer 3 — Top"],
+  "Vinotemp|Shelf 2": ["Layer 1 — Base", "Layer 2 — Middle", "Layer 3 — Top"],
+  "Vinotemp|Shelf 3": ["Layer 1 — Base", "Layer 2 — Middle", "Layer 3 — Top"],
+  "Vinotemp|Shelf 4": ["Layer 1 — Base", "Layer 2 — Middle", "Layer 3 — Top"],
+  "Vinotemp|Shelf 5": ["Layer 1 — Base", "Layer 2 — Top"],
+  "Vinotemp|Shelf 6": ["Layer 1 — Base", "Layer 2 — Reserve Stack"],
   "Vinotemp|Shelf 7": [
-    "Layer 4 — Top (Accessible Collector Singles)",
-    "Layer 3 — Deep Hold (Bordeaux)",
+    "Layer 1 — Base (Deep Hold)",
     "Layer 2 — Middle (Deep Hold)",
-    "Layer 1 — Base (Deep Hold)"
+    "Layer 3 — Deep Hold (Bordeaux)",
+    "Layer 4 — Top (Accessible Collector Singles)"
   ],
   "U-Line|Rack 1": ["Layer 1 — Base"],
   "U-Line|Rack 2": ["Layer 1 — Base"],
@@ -572,6 +589,26 @@ const openShelves = new Set([
   "Vinotemp-Shelf 7",
   "Garage-Shipper Box 1"
 ]);
+let expandMultiSlots = false;
+
+function posRank(pos) {
+  const p = (pos || "").toLowerCase();
+  if (p.includes("far left")) return 0;
+  if (p.includes("left")) return 1;
+  if (p.includes("center") || p.includes("middle")) return 2;
+  if (p.includes("far right")) return 4;
+  if (p.includes("right")) return 3;
+  const m = p.match(/(\d+)/);
+  if (m) return 10 + parseInt(m[1], 10);
+  return 99;
+}
+
+function formatSlotDetail(item, idxInLayer) {
+  if (!expandMultiSlots || item.qty <= 1) return "";
+  const start = idxInLayer * 1 + 1;
+  const basePos = item.pos && item.pos !== "Flexible" ? item.pos : "Row";
+  return `<div class="slot-badge">Slots #${start}–#${start + item.qty - 1} · ${basePos} (view-facing L→R)</div>`;
+}
 let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById("toastBanner");
@@ -782,10 +819,19 @@ function renderShelfCard(unit, shelfName, subtitle, items, isHold = false, defau
     }
   });
 
-  const layersHtml = orderedEntries.map(([layerName, layerItems]) => `
-    <div class="layer-label"><span>${layerName}</span><span>${sumQty(layerItems)} btl</span></div>
+  let runningSlot = 1;
+  const layersHtml = orderedEntries.map(([layerName, layerItems]) => {
+    const sortedItems = [...layerItems].sort((a, b) => posRank(a.pos) - posRank(b.pos));
+    runningSlot = 1;
+    return `
+    <div class="layer-label"><span>${layerName}</span><span>${sumQty(sortedItems)} btl</span></div>
     <div class="slot-grid">
-      ${layerItems.map(item => `
+      ${sortedItems.map(item => {
+        const slotTag = expandMultiSlots && item.qty > 1
+          ? `<div class="slot-badge">Slots ${runningSlot}–${runningSlot + item.qty - 1} · ${item.pos}</div>`
+          : "";
+        runningSlot += (Number(item.qty) || 1);
+        return `
         <div class="slot-tile ${typeClass(item.type)} ${item.hold ? "hold-tile" : ""} ${matchesQuery(item, q) ? "match-glow" : ""}"
              draggable="true"
              ondragstart="onTileDragStart(event, '${item.id}')"
@@ -797,10 +843,13 @@ function renderShelfCard(unit, shelfName, subtitle, items, isHold = false, defau
           </div>
           <div class="tile-name">${item.vintage} ${item.producer}</div>
           <div class="tile-meta">${item.wine}</div>
+          ${slotTag}
         </div>
-      `).join("")}
+      `;
+      }).join("")}
     </div>
-  `).join("");
+  `;
+  }).join("");
 
   const emptyHtml = items.length ? layersHtml : `<div style="color:var(--muted);font-size:0.78rem;padding:12px 0;text-align:center;">Empty shelf — drop or move wines here.</div>`;
 
@@ -848,7 +897,12 @@ function renderVinotemp() {
       <div class="cap-row"><span>Vinotemp EL-300GFEB-L (7 Shelves)</span><span>${upperTotal + lowerTotal} / 254 btl</span></div>
       <div class="cap-track"><div class="cap-fill" style="width:${Math.min(100, ((upperTotal + lowerTotal) / 254) * 100)}%"></div></div>
     </div>
-    <div class="drag-hint">Tap any wine to move some or all bottles • Drag &amp; drop tiles onto a shelf on desktop</div>
+    <div class="toolbar-row">
+      <button id="toggleSlotPositionsBtn" class="toggle-pill ${expandMultiSlots ? "active" : ""}" onclick="toggleSlotPositions()">
+        ${expandMultiSlots ? "✓ Slot Positions: ON" : "⊞ Slot Positions: OFF"}
+      </button>
+      <span class="drag-hint" style="margin:0;">Viewing from front (L → R) • Tap to move</span>
+    </div>
     <div class="zone-banner"><span>Upper Zone — 4 Stacked Shelves</span><span>${upperTotal} btl</span></div>
     ${upperShelves.map(s => renderShelfCard("Vinotemp", s.name, s.sub, vItems.filter(i => i.shelf === s.name), !!s.hold, s.open)).join("")}
     <div class="zone-banner control-panel"><span>🌡️ UPPER 55°</span><span>•</span><span>LOWER 54°</span></div>
@@ -917,6 +971,11 @@ window.toggleShelf = function(shelfKey, cardEl) {
   const nowOpen = cardEl.classList.toggle("open");
   if (nowOpen) openShelves.add(shelfKey);
   else openShelves.delete(shelfKey);
+};
+window.toggleSlotPositions = function() {
+  expandMultiSlots = !expandMultiSlots;
+  renderAll();
+  showToast(expandMultiSlots ? "Slot positions shown for multi-bottle varieties" : "Compact multi-bottle view");
 };
 function renderAll() {
   renderHeaderTotal();
