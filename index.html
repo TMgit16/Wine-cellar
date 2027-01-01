@@ -167,6 +167,15 @@
   .tile-name { font-size: 0.78rem; font-weight: 600; line-height: 1.25; }
   .tile-meta { font-size: 0.68rem; color: var(--muted); margin-top: 3px; }
   .drag-hint { font-size: 0.66rem; color: var(--muted); margin: 0 0 10px; text-align: center; }
+  .toast-banner {
+    position: fixed; left: 14px; right: 14px; bottom: calc(var(--nav-h) + 12px); z-index: 120;
+    background: #1f1a17; border: 1px solid var(--gold); color: var(--text);
+    border-radius: 12px; padding: 10px 14px; font-size: 0.82rem; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+    opacity: 0; transform: translateY(12px); pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .toast-banner.show { opacity: 1; transform: translateY(0); }
 
   /* Capacity Bar */
   .cap-box {
@@ -379,9 +388,10 @@
   </div>
   <div class="reset-note">Tip: On desktop, you can also drag &amp; drop any wine tile onto another shelf header. Changes save automatically.</div>
 </div>
+<div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
 <script>
-const STORAGE_KEY = "kosher_cellar_7shelf_v6";
+const STORAGE_KEY = "kosher_cellar_7shelf_v7";
 
 const MOVE_DESTINATIONS = [
   { unit: "Vinotemp", shelf: "Shelf 1", zone: "HOLD (Top Shelf)", hold: true },
@@ -426,13 +436,13 @@ const DEFAULT_LAYERS = {
 
 function getLayersForDestination(unit, shelf) {
   const key = `${unit}|${shelf}`;
-  const set = new Set(DEFAULT_LAYERS[key] || []);
+  const base = DEFAULT_LAYERS[key] || ["Layer 1 — Base"];
+  const set = new Set(base);
   inventory.forEach(i => {
-    if (i.unit === unit && i.shelf === shelf && i.layer) {
+    if (i.unit === unit && i.shelf === shelf && i.layer && !/^front row$|^back row$|^row$/i.test(i.layer.trim())) {
       set.add(i.layer);
     }
   });
-  if (set.size === 0) set.add("Row");
   return Array.from(set);
 }
 
@@ -557,13 +567,40 @@ let activeTab = "vinotemp";
 let activeFilter = "All";
 let currentItemId = null;
 let draggedItemId = null;
+const openShelves = new Set([
+  "Vinotemp-Shelf 1",
+  "Vinotemp-Shelf 7",
+  "Garage-Shipper Box 1"
+]);
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById("toastBanner");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+}
 
+function normalizePositions(items) {
+  return items.map(i => {
+    const copy = Object.assign({}, i);
+    if (!copy.pos) copy.pos = "Flexible";
+    if (!copy.layer || /^front row$|^back row$|^row$/i.test(copy.layer.trim())) {
+      if (/back row/i.test(copy.layer || "") && copy.pos === "Flexible") copy.pos = "Back Row";
+      if (/front row/i.test(copy.layer || "") && copy.pos === "Flexible") copy.pos = "Front Row";
+      const defaults = DEFAULT_LAYERS[`${copy.unit}|${copy.shelf}`];
+      copy.layer = (defaults && defaults[0]) || "Layer 1 — Base";
+    }
+    return copy;
+  });
+}
 function loadInventory() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) return JSON.parse(saved);
+    if (saved) return normalizePositions(JSON.parse(saved));
   } catch (e) {}
-  return JSON.parse(JSON.stringify(INITIAL_INVENTORY));
+  return normalizePositions(JSON.parse(JSON.stringify(INITIAL_INVENTORY)));
 }
 function saveInventory() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(inventory)); } catch (e) {}
@@ -646,8 +683,10 @@ function moveBottles(itemId, destUnit, destShelf, destLayer, destPos, moveAmount
   if (item.qty <= 0) {
     inventory.splice(idx, 1);
   }
+  openShelves.add(`${destMeta.unit}-${destMeta.shelf}`);
   saveInventory();
   renderAll();
+  showToast(`Moved ${qtyToMove}× ${item.vintage} ${item.producer} → ${destMeta.unit} · ${destMeta.shelf} · ${finalLayer} · ${finalPos}`);
 }
 
 function renderHeaderTotal() {
@@ -718,13 +757,17 @@ window.onShelfDrop = function(e, destUnit, destShelf) {
 
 function renderShelfCard(unit, shelfName, subtitle, items, isHold = false, defaultOpen = false) {
   const q = getSearchQuery();
+  const shelfKey = `${unit}-${shelfName}`;
   const hasMatch = q && items.some(i => matchesQuery(i, q));
-  const openClass = (defaultOpen || hasMatch) ? "open" : "";
+  const isOpen = openShelves.has(shelfKey) || (defaultOpen && items.length > 0) || !!hasMatch;
+  const openClass = isOpen ? "open" : "";
   const count = sumQty(items);
 
+  const orderedLayerNames = getLayersForDestination(unit, shelfName);
   const layers = {};
+  orderedLayerNames.forEach(name => { layers[name] = []; });
   items.forEach(i => {
-    const k = i.layer || "Row";
+    const k = i.layer || orderedLayerNames[0] || "Layer 1 — Base";
     if (!layers[k]) layers[k] = [];
     layers[k].push(i);
   });
@@ -757,7 +800,7 @@ function renderShelfCard(unit, shelfName, subtitle, items, isHold = false, defau
          ondragover="onShelfDragOver(event)"
          ondragleave="onShelfDragLeave(event)"
          ondrop="onShelfDrop(event, '${unit}', '${shelfName}')">
-      <button class="shelf-header" onclick="this.parentElement.classList.toggle('open')">
+      <button class="shelf-header" onclick="toggleShelf('${shelfKey}', this.parentElement)">
         <div>
           <div class="shelf-title">${shelfName}</div>
           <div class="shelf-sub">${subtitle}</div>
@@ -860,6 +903,11 @@ function renderList() {
   `).join("");
 }
 
+window.toggleShelf = function(shelfKey, cardEl) {
+  const nowOpen = cardEl.classList.toggle("open");
+  if (nowOpen) openShelves.add(shelfKey);
+  else openShelves.delete(shelfKey);
+};
 function renderAll() {
   renderHeaderTotal();
   renderJumpChips();
@@ -950,6 +998,10 @@ document.getElementById("btnMove").addEventListener("click", () => {
   const amt = parseInt(document.getElementById("moveQty").value, 10) || 1;
   moveBottles(currentItemId, destUnit, destShelf, destLayer, destPos, amt);
   closeSheet();
+  const targetTab = destUnit === "Vinotemp" ? "vinotemp" : (destUnit === "U-Line" ? "uline" : "garage");
+  switchTab(targetTab);
+  const card = document.querySelector(`[data-shelf-key="${destUnit}-${destShelf}"]`);
+  if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
 });
 
 document.querySelectorAll(".nav-btn").forEach(btn => {
